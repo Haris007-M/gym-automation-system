@@ -19,7 +19,7 @@ const t = deskText.checkIn;
  * The camera never leaves the browser: frames are decoded on the device (jsQR) and only the
  * pass code is sent to the server, which asks the database to decide.
  */
-export function CheckInPanel() {
+export function CheckInPanel({ autoStart = false }: { autoStart?: boolean }) {
   const [state, action, pending] = useActionState<CheckInState, FormData>(checkIn, {});
   const [camera, setCamera] = useState<Camera>("off");
   const video = useRef<HTMLVideoElement>(null);
@@ -51,6 +51,15 @@ export function CheckInPanel() {
   }, []);
 
   useEffect(() => stop, [stop]);
+
+  const started = useRef(false);
+  useEffect(() => {
+    if (!autoStart || started.current) return;
+    started.current = true;
+    const id = window.setTimeout(() => void start(), 0); // open the camera as soon as the pop-up shows
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStart]);
 
   async function start() {
     if (!navigator.mediaDevices?.getUserMedia) return setCamera("unsupported");

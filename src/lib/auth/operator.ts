@@ -1,7 +1,9 @@
 import "server-only";
 import { headers } from "next/headers";
 import { getVerifiedSession } from "@/lib/auth/session";
-import { canOperate, isOwner } from "@/lib/auth/roles";
+import { canOperate } from "@/lib/auth/roles";
+import { getReceptionAccess } from "@/lib/auth/manager";
+import type { ReceptionFeature } from "@/config/site-data";
 
 /**
  * Gate for every server action that changes gym data. Re-checked on each call, with the Auth server
@@ -26,8 +28,14 @@ export async function requireOperator() {
   return s;
 }
 
-/** Same, but only the gym owner (packages, request decisions, invoice voiding). */
-export async function requireOwner() {
+/**
+ * Same, but only for owner-level work of one kind (packages, request decisions, invoice voiding...): the gym owner,
+ * or a receptionist whom the owner / super admin gave that feature. Read fresh on every call.
+ */
+export async function requireManager(feature: ReceptionFeature) {
   const s = await requireOperator();
-  return s && isOwner(s.profile.role) ? s : null;
+  if (!s) return null;
+  if (s.profile.role === "gym_owner") return s;
+  if (s.profile.role === "receptionist" && (await getReceptionAccess()).includes(feature)) return s;
+  return null;
 }

@@ -30,7 +30,7 @@ await db.exec(`
   create function storage.foldername(name text) returns text[] language sql immutable
     as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
 `);
-for (const f of ["0001_schema.sql", "0002_security.sql", "0003_seed.sql", "0004_force_password_change.sql", "0005_dashboard_stats.sql", "0006_admission.sql", "0007_read_only_views.sql"]) await db.exec(migration(f));
+for (const f of ["0001_schema.sql", "0002_security.sql", "0003_seed.sql", "0004_force_password_change.sql", "0005_dashboard_stats.sql", "0006_admission.sql", "0007_read_only_views.sql", "0008_receptionist_full_access.sql", "0008_receptionist_full_access.sql"]) await db.exec(migration(f)); // 0008 twice: it must be re-runnable
 
 // ---- tiny test toolkit --------------------------------------------------------------------
 let passed = 0;
@@ -497,6 +497,51 @@ ok("bucket is private", (await q("select public from storage.buckets where id = 
 ok("member sees only their own files", (await as(U.m1, () => q("select name from storage.objects"))).length === 1);
 ok("staff see all member files", (await as(U.recep, () => q("select name from storage.objects"))).length === 2);
 await denied("member cannot upload files", () => as(U.m1, () => q(`insert into storage.objects (bucket_id, name) values ('member-files', '${ali.id}/x.jpg')`)), /row-level security/);
+
+// ---- receptionist access switches (0008) ------------------------------------------------------------------------------------------------
+{
+  const setAcc = (u, list) => as(u, () => q("update public.gym_settings set receptionist_access = $1::text[] returning id", [list]));
+  const pk = () => q("insert into public.packages (name, duration_days, price) values ('RecepPlan', 10, 100) returning id");
+  const rep = (u) => as(u, () => q("select public.report_summary('2020-01-01'::date, '2020-12-31'::date) r"));
+  const audit = (u) => as(u, () => q("select id from public.audit_logs limit 1"));
+  const voidInv = () => as(U.recep, async () => {
+    const i = (await q("insert into public.invoices (member_id, description, amount) values ($1, 'to void', 50) returning id", [ali.id]))[0].id;
+    return q("update public.invoices set status = 'void' where id = $1 returning id", [i]);
+  });
+
+  ok("no switch is on by default", (await q("select receptionist_access a from public.gym_settings"))[0].a.length === 0);
+  await denied("OFF: receptionist cannot create a package", () => as(U.recep, pk), /row-level security/);
+  await denied("OFF: receptionist cannot read reports", () => rep(U.recep), /not allowed/);
+  ok("OFF: receptionist cannot read the audit log", (await audit(U.recep)).length === 0);
+  ok("receptionist cannot change the switches (0 rows)", (await setAcc(U.recep, ["packages"])).length === 0);
+  ok("member cannot change the switches (0 rows)", (await setAcc(U.m1, ["packages"])).length === 0);
+  await denied("an unknown switch name is refused", () => setAcc(U.owner, ["everything"]), /receptionist_access_valid|check constraint/);
+
+  ok("owner can turn on just 'packages'", (await setAcc(U.owner, ["packages"])).length === 1);
+  ok("packages ON: receptionist can create a package", (await as(U.recep, pk)).length === 1);
+  await denied("packages ON: reports still refused", () => rep(U.recep), /not allowed/);
+  ok("packages ON: audit log still hidden", (await audit(U.recep)).length === 0);
+  await denied("packages ON: voiding invoices still refused", () => voidInv(), /only|not allowed|row-level|void/i);
+
+  ok("owner turns on reports + audit + requests", (await setAcc(U.owner, ["reports", "audit", "requests"])).length === 1);
+  await denied("packages now OFF again", () => as(U.recep, pk), /row-level security/);
+  ok("reports ON: receptionist can read reports", (await rep(U.recep)).length === 1);
+  ok("reports ON: receptionist can read money stats", (await as(U.recep, () => q("select * from public.stats_revenue_by_month(3)"))).length === 3);
+  ok("audit ON: receptionist can read the audit log", (await audit(U.recep)).length === 1);
+  ok("audit ON: receptionist can read activity stats", (await as(U.recep, () => q("select * from public.stats_activity_by_day(3)"))).length === 3);
+
+  ok("owner turns on billing", (await setAcc(U.owner, ["billing"])).length === 1);
+  ok("billing ON: receptionist can void a pending invoice", (await voidInv()).length === 1);
+  await denied("billing ON: reports still refused", () => rep(U.recep), /not allowed/);
+
+  ok("never a login change: receptionist cannot change a role (0 rows)", (await as(U.recep, () => q("update public.profiles set role = 'gym_owner' where id = $1 returning id", [U.m1]))).length === 0);
+  ok("receptionist cannot edit gym settings (0 rows)", (await as(U.recep, () => q("update public.gym_settings set name = 'Hijack' returning id"))).length === 0);
+  ok("super admin stays read-only (no package)", await as(U.super, pk).then(() => false, () => true));
+  ok("member gets nothing", await rep(U.m1).then(() => false, () => true));
+
+  ok("super admin can clear the switches", (await setAcc(U.super, [])).length === 1);
+  await denied("all OFF again: receptionist cannot create a package", () => as(U.recep, pk), /row-level security/);
+}
 
 // ---- report ---------------------------------------------------------------------------------------------------------------------------------
 console.log(`\n${passed} checks passed, ${failures.length} failed`);

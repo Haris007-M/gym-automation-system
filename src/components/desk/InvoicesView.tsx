@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { areaOfBase, canWriteIn, isOwner, type Role } from "@/lib/auth/roles";
+import { areaOfBase, canWriteIn, type Role } from "@/lib/auth/roles";
+import { canManageFrom } from "@/lib/auth/manager";
 import { deskText } from "@/config/site-data";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/utils";
 import { PageTitle } from "@/components/dashboard/Widgets";
@@ -36,6 +37,7 @@ export async function InvoicesView({ base, role, tab, q = "", page = 1 }: { base
   const status = (TABS as readonly string[]).includes(tab ?? "") ? (tab as (typeof TABS)[number]) : "pending";
   const search = cleanSearch(q);
   const canEdit = canWriteIn(role, areaOfBase(base));
+  const canVoid = canEdit && (await canManageFrom(role, areaOfBase(base), "billing")); // owner, or a receptionist given billing controls
   const from = (Math.max(1, page) - 1) * PAGE;
   const supabase = await createClient(); // Row Level Security applies to every query below
 
@@ -118,7 +120,7 @@ export async function InvoicesView({ base, role, tab, q = "", page = 1 }: { base
                   </p>
                 </div>
                 {inv.status === "pending" && canEdit && due > 0 && <PaymentForm invoiceId={inv.id} memberId={inv.member_id} due={due} />}
-                {inv.status === "pending" && canEdit && isOwner(role) && paid === 0 && <div className="mt-3"><VoidInvoiceButton invoiceId={inv.id} /></div>}
+                {inv.status === "pending" && canVoid && paid === 0 && <div className="mt-3"><VoidInvoiceButton invoiceId={inv.id} /></div>}
               </li>
             );
           })}

@@ -1,15 +1,19 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSession } from "@/lib/auth/session";
+import { getReceptionAccess } from "@/lib/auth/manager";
 import { createClient } from "@/lib/supabase/server";
 import { resolvePeriod } from "@/lib/reports";
 import { formatDateTime, zonedToIso } from "@/lib/utils";
 
-/** CSV of every payment in a period. Owner / super admin only; the query runs under Row Level Security as well. */
+/** CSV of every payment in a period. Owner / super admin (or a receptionist given Reports); the query runs under Row Level Security as well. */
 export async function GET(request: NextRequest) {
   const s = await getSession();
-  if (!s || s.profile.status !== "active" || s.profile.must_change_password || (s.profile.role !== "gym_owner" && s.profile.role !== "super_admin")) {
-    return new NextResponse("Not allowed", { status: 403 });
-  }
+  const mayExport =
+    !!s &&
+    s.profile.status === "active" &&
+    !s.profile.must_change_password &&
+    (s.profile.role === "gym_owner" || s.profile.role === "super_admin" || (s.profile.role === "receptionist" && (await getReceptionAccess()).includes("reports")));
+  if (!mayExport) return new NextResponse("Not allowed", { status: 403 });
   const sp = request.nextUrl.searchParams;
   const period = resolvePeriod({ from: sp.get("from") ?? undefined, to: sp.get("to") ?? undefined });
 

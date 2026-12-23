@@ -7,9 +7,6 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
   PolarAngleAxis,
   RadialBar,
   RadialBarChart,
@@ -52,13 +49,13 @@ function ChartTooltip({ active, payload, label, unit, names }: { active?: boolea
 /** Card frame shared by every chart: title, one-line description, and a friendly empty state. */
 export function ChartCard({ title, text, empty, className = "", children }: { title: string; text?: string; empty?: boolean; className?: string; children: React.ReactNode }) {
   return (
-    <section className={`flex flex-col rounded-card border border-border bg-surface p-5 shadow-card ${className}`}>
+    <section className={`@container flex flex-col rounded-card border border-border bg-surface p-5 shadow-card ${className}`}>
       <h2 className="display text-lg">{title}</h2>
       {text && <p className="mt-0.5 text-sm text-fg-muted">{text}</p>}
       <div className="relative mt-4 h-60 min-w-0 shrink-0">
         {children}
         {empty && (
-          <p className="absolute inset-0 grid place-items-center rounded-control bg-surface/70 px-6 text-center text-sm text-fg-muted">{chartText.empty}</p>
+          <p className="absolute inset-0 grid place-items-center rounded-control bg-surface/85 pl-12 pr-6 text-center text-sm text-fg-muted">{chartText.empty}</p>
         )}
       </div>
     </section>
@@ -115,43 +112,57 @@ export function BarsChart({ title, text, data, unit = "number", name, name2 }: {
   );
 }
 
-/** Donut with the total in the middle and a legend underneath. */
+/** Half-circle gauge: [startDeg, endDeg] of each slice on a 180° arc, drawn as SVG strokes. */
+function gaugePath(cx: number, cy: number, r: number, a0: number, a1: number) {
+  const p = (deg: number) => [cx + r * Math.cos((deg * Math.PI) / 180), cy + r * Math.sin((deg * Math.PI) / 180)];
+  const [x0, y0] = p(a0);
+  const [x1, y1] = p(a1);
+  return `M${x0} ${y0} A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1} ${y1}`;
+}
+
+/**
+ * Half-circle gauge with the total under the arch and one count tile per category beneath it.
+ * (Used for every "share of the whole" chart: membership status, logins by role, members by plan.)
+ */
 export function DonutChart({ title, text, data, totalLabel }: { title: string; text?: string; data: Slice[]; totalLabel: string }) {
   const total = data.reduce((s, d) => s + d.value, 0);
   const shown = data.filter((d) => d.value > 0);
+  const gap = shown.length > 1 ? 2.5 : 0;
+  const arcs = shown.map((d, i) => {
+    const before = shown.slice(0, i).reduce((sum, x) => sum + x.value, 0);
+    const start = -180 + (before / total) * 180;
+    const sweep = (d.value / total) * 180;
+    return { ...d, a0: start + gap / 2, a1: start + sweep - gap / 2, round: sweep >= 22 };
+  });
   return (
-    <ChartCard title={title} text={text} empty={total === 0} className="[&>div]:h-auto [&>div]:min-h-40 sm:[&>div]:min-h-60">
-      <div className="grid h-full grid-cols-[8.5rem_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:gap-4">
-        <div className="relative mx-auto h-36 w-full max-w-56 sm:h-48" role="img" aria-label={`${title}. ${data.map((d) => `${d.name}: ${d.value}`).join(", ")}`}>
-          <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 192, height: 192 }}>
-            <PieChart>
-              <Tooltip content={<ChartTooltip unit="number" />} />
-              <Pie data={shown} dataKey="value" nameKey="name" innerRadius="62%" outerRadius="94%" paddingAngle={shown.length > 1 ? 3 : 0} cornerRadius={6} stroke="none">
-                {shown.map((d) => (
-                  <Cell key={d.name} fill={d.color} />
-                ))}
-              </Pie>
-            </PieChart>
-          </ResponsiveContainer>
-          <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
-            <div>
-              <p className="font-display text-2xl font-bold leading-none sm:text-3xl">{total}</p>
-              <p className="mt-1 text-xs text-fg-muted">{totalLabel}</p>
-            </div>
-          </div>
-        </div>
-        <ul className="space-y-2 text-xs sm:text-sm">
-          {data.map((d) => (
-            <li key={d.name} className="flex items-center justify-between gap-2 sm:gap-3">
-              <span className="flex min-w-0 items-center gap-2">
-                <span className="size-2.5 shrink-0 rounded-full" style={{ background: d.color }} aria-hidden />
-                <span className="truncate text-fg-muted">{d.name}</span>
-              </span>
-              <span className="font-semibold">{d.value}</span>
-            </li>
+    <ChartCard
+      title={title}
+      text={text}
+      empty={total === 0}
+      className="[&>div]:h-auto [&>div]:min-h-60 [&>div]:flex-1 [&>div]:flex [&>div]:flex-col [&>div]:justify-center [&>div]:gap-5"
+    >
+      <div className="relative mx-auto w-full max-w-sm" role="img" aria-label={`${title}. ${data.map((d) => `${d.name}: ${d.value}`).join(", ")}`}>
+        <svg viewBox="0 0 340 185" className="block w-full" aria-hidden>
+          <path d={gaugePath(170, 170, 145, -180, 0)} fill="none" stroke="var(--surface-2)" strokeWidth="26" strokeLinecap="round" />
+          {arcs.map((d) => (
+            <path key={d.name} d={gaugePath(170, 170, 145, d.a0, d.a1)} fill="none" stroke={d.color} strokeWidth="26" strokeLinecap={d.round ? "round" : "butt"}>
+              <title>{`${d.name}: ${d.value}`}</title>
+            </path>
           ))}
-        </ul>
+        </svg>
+        <div className="pointer-events-none absolute inset-x-0 bottom-1 text-center">
+          <p className="font-display text-4xl font-bold leading-none @sm:text-5xl">{total}</p>
+          <p className="mt-1 text-xs text-fg-muted @sm:text-sm">{totalLabel}</p>
+        </div>
       </div>
+      <ul className="grid gap-2" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(4.75rem, 1fr))" }}>
+        {data.map((d) => (
+          <li key={d.name} className="min-w-0 rounded-2xl border border-border bg-surface-2/60 px-2 py-2.5 text-center" style={{ borderTop: `3px solid ${d.color}` }}>
+            <p className="font-display text-xl font-bold leading-none @sm:text-2xl">{d.value}</p>
+            <p className="mt-1 truncate text-[11px] text-fg-muted @sm:text-xs" title={d.name}>{d.name}</p>
+          </li>
+        ))}
+      </ul>
     </ChartCard>
   );
 }

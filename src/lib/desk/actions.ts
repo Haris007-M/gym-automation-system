@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireOperator, requireOwner } from "@/lib/auth/operator";
+import { requireManager, requireOperator } from "@/lib/auth/operator";
 import { createClient } from "@/lib/supabase/server";
 import { dbMessage, number, text } from "@/lib/actions-util";
 import { zonedToIso } from "@/lib/utils";
@@ -142,7 +142,7 @@ export async function createInvoice(_prev: FormState, formData: FormData): Promi
 
 /** Owner only. The database also refuses invoices that already have payments. */
 export async function voidInvoice(_prev: FormState, formData: FormData): Promise<FormState> {
-  const session = await requireOwner();
+  const session = await requireManager("billing");
   const id = uuid.safeParse(text(formData, "invoiceId"));
   if (!session || !id.success) return { error: usersText.notAllowed };
   const supabase = await createClient();

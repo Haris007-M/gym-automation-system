@@ -6,7 +6,7 @@ import { getVerifiedSession } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { dbMessage, number, text } from "@/lib/actions-util";
 import type { FormState } from "@/lib/desk/types";
-import { settingsText, timeZones, usersText } from "@/config/site-data";
+import { receptionFeatures, settingsText, timeZones, usersText } from "@/config/site-data";
 
 const schema = z.object({
   name: z.string().min(2, settingsText.nameRequired).max(120),
@@ -37,7 +37,11 @@ export async function saveGymSettings(_prev: FormState, formData: FormData): Pro
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("gym_settings")
-    .update({ name: d.name, phone: d.phone || null, email: d.email || null, address: d.address || null, timezone: d.timezone, renewal_reminder_days: d.reminderDays })
+    .update({
+      name: d.name, phone: d.phone || null, email: d.email || null, address: d.address || null, timezone: d.timezone, renewal_reminder_days: d.reminderDays,
+      // only when the form actually showed the switch (the column exists once migration 0008 has been run)
+      ...(formData.get("hasSwitch") === "1" ? { receptionist_access: formData.getAll("access").filter((v): v is string => typeof v === "string" && receptionFeatures.some((f) => f.key === v)) } : {}),
+    })
     .eq("id", true)
     .select("id");
   if (error) return { error: dbMessage(error, usersText.generic) };

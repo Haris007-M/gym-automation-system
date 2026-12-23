@@ -39,6 +39,8 @@
 
   /* highlight = orange */
   --accent: #ff5a00;
+  --scroll-thumb: rgb(42 36 24 / 0.28);
+  --scroll-track: rgb(42 36 24 / 0.05);
   --accent-hover: #e65100;
   --accent-fg: #160a02; /* dark text on orange keeps the contrast above 6:1 */
   --accent-soft: #ffe1cf;
@@ -97,6 +99,8 @@
   --brand-soft: #2a2825;
 
   --accent: #ff5a00;
+  --scroll-thumb: rgb(255 255 255 / 0.22);
+  --scroll-track: rgb(255 255 255 / 0.04);
   --accent-hover: #ff7424;
   --accent-fg: #160a02;
   --accent-soft: #3a1c0c;
@@ -255,4 +259,38 @@
 @utility accent-slash {
   background: var(--accent);
   clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%);
+}
+
+/* ---- Scrollbars ----------------------------------------------------------------------
+ * Slim, rounded and quiet; the thumb turns orange when you hover or drag it.
+ * Chromium / Safari use the ::-webkit-scrollbar rules; Firefox uses scrollbar-color.
+ */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll-thumb) transparent;
+  }
+}
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-track {
+  background: var(--scroll-track);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+  transition: background-color 0.2s;
+}
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  background: var(--accent);
+  background-clip: content-box;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
 }

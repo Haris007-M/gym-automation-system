@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireArea } from "@/lib/auth/session";
 import { canWriteIn } from "@/lib/auth/roles";
+import { canManageFrom } from "@/lib/auth/manager";
 import { readOnlyText } from "@/config/site-data";
 import { Panel } from "@/components/ui/Panel";
 import { createClient } from "@/lib/supabase/server";
@@ -33,7 +34,7 @@ export default async function AdmissionPage() {
   return (
     <>
       <PageTitle title={membersText.admissionTitle} text={membersText.admissionSubtitle} />
-      <AdmissionForm packages={packages} base="/reception" isOwner={profile.role !== "receptionist"} />
+      <AdmissionForm packages={packages} base="/reception" isOwner={await canManageFrom(profile.role, "reception", "billing")} />
     </>
   );
 }

@@ -13,7 +13,7 @@ const t = ownerText.packages;
 export type PackageRow = { id: string; name: string; description: string | null; duration_days: number; price: number; sort_order: number; is_active: boolean };
 
 /** Add (no `pkg`) or edit one package. Editing is a link (?edit=id) so the form works without extra state. */
-export function PackageForm({ pkg }: { pkg?: PackageRow }) {
+export function PackageForm({ pkg, base = "/owner" }: { pkg?: PackageRow; base?: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(savePackage, {});
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -44,7 +44,7 @@ export function PackageForm({ pkg }: { pkg?: PackageRow }) {
         <Button type="submit" variant="accent" disabled={pending}>
           {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Save className="size-4" aria-hidden />} {t.save}
         </Button>
-        {pkg && <ButtonLink href="/owner/packages" variant="outline">{t.cancel}</ButtonLink>}
+        {pkg && <ButtonLink href={`${base}/packages`} variant="outline">{t.cancel}</ButtonLink>}
         <FormMessage error={state.error} ok={state.ok} />
       </div>
     </form>

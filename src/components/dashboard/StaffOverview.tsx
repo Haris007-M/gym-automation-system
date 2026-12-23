@@ -53,6 +53,9 @@ async function Stats() {
   );
 }
 
+/** Charts per row on wide screens: 3 or 6 charts -> three in a row, 4 -> two in a row (one per row on phones). */
+const chartGrid = (n: number) => (n % 3 === 0 ? "grid gap-4 md:grid-cols-2 xl:grid-cols-3" : "grid gap-4 lg:grid-cols-2");
+
 async function Charts({ full }: { full: boolean }) {
   const [checkins, collections, status, revenue, newMembers, plans] = await Promise.all([
     getCheckinsByDay(14),
@@ -62,8 +65,9 @@ async function Charts({ full }: { full: boolean }) {
     full ? getNewMembersByMonth(6) : Promise.resolve([]),
     full ? getMembersByPackage() : Promise.resolve([]),
   ]);
+  const count = full ? 6 : 3;
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className={chartGrid(count)}>
       {full && <TrendChart title={chartText.revenueTitle} text={chartText.revenueText} data={revenue} unit="money" name={chartText.revenueName} />}
       <TrendChart title={chartText.checkinsTitle} text={chartText.checkinsText} data={checkins} name={chartText.checkinsName} />
       {!full && <BarsChart title={chartText.collectionsTitle} text={chartText.collectionsText} data={collections} unit="money" name={chartText.collectionsName} />}

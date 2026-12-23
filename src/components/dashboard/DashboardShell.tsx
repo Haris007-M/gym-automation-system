@@ -1,6 +1,7 @@
 import { LogOut } from "lucide-react";
 import { logout } from "@/lib/auth/actions";
 import { getGym } from "@/lib/gym";
+import { getReceptionAccess } from "@/lib/auth/manager";
 import type { Session } from "@/lib/auth/session";
 import { Eye } from "lucide-react";
 import { dashboardAreas, readOnlyText, roleLabels } from "@/config/site-data";
@@ -42,6 +43,7 @@ function UserBox({ session }: { session: Session }) {
  */
 export async function DashboardShell({ area, session, children }: { area: AreaKey; session: Session; children: React.ReactNode }) {
   const gym = await getGym();
+  const access = session.profile.role === "receptionist" ? await getReceptionAccess() : []; // owner-level pages given to the receptionist
   const userBox = <UserBox session={session} />;
   const viewOnly = !AREA_OWN[session.profile.role].includes(area); // "switch view" is look-only
   return (
@@ -51,7 +53,7 @@ export async function DashboardShell({ area, session, children }: { area: AreaKe
           <Logo name={gym.name} />
         </div>
         <div className="flex-1 overflow-y-auto">
-          <DashboardNav area={area} role={session.profile.role} />
+          <DashboardNav area={area} role={session.profile.role} access={access} />
         </div>
         {userBox}
       </aside>
@@ -77,7 +79,7 @@ export async function DashboardShell({ area, session, children }: { area: AreaKe
         </main>
       </div>
 
-      <MobileNav area={area} role={session.profile.role} footer={userBox} gymName={gym.name} />
+      <MobileNav area={area} role={session.profile.role} footer={userBox} gymName={gym.name} access={access} />
     </div>
   );
 }

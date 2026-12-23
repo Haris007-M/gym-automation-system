@@ -427,7 +427,17 @@ export const roleLabels = {
 } as const;
 
 /** `short` = the one-word label the phone's bottom bar shows when the full label is too long. */
-export type NavItem = { label: string; href: string; icon: LucideIcon; soon?: boolean; short?: string };
+export type NavItem = { label: string; href: string; icon: LucideIcon; soon?: boolean; short?: string; feature?: ReceptionFeature };
+
+/** Owner-level pages the owner / super admin can hand to the receptionist, one switch each (Gym settings). */
+export const receptionFeatures = [
+  { key: "packages", label: "Packages & pricing", hint: "Create, edit and remove membership plans and prices." },
+  { key: "requests", label: "Member requests", hint: "Approve or reject renewal and freeze requests from members." },
+  { key: "reports", label: "Reports & money charts", hint: "Collections, outstanding dues, revenue charts and the CSV export." },
+  { key: "audit", label: "Audit logs", hint: "See who changed what and when." },
+  { key: "billing", label: "Invoice & discount controls", hint: "Void invoices, give discounts above 20 %, change membership status and dates." },
+] as const;
+export type ReceptionFeature = (typeof receptionFeatures)[number]["key"];
 
 /** Sidebar / mobile menu of each dashboard area. `soon: true` shows the page as "coming soon". */
 export const dashboardAreas: Record<
@@ -457,6 +467,7 @@ export const dashboardAreas: Record<
       { label: "Member requests", href: "/owner/requests", icon: Inbox, short: "Requests" },
       { label: "Reports", href: "/owner/reports", icon: BarChart3, short: "Reports" },
       { label: "Audit logs", href: "/owner/audit", icon: ScrollText, short: "Audit" },
+      { label: "Gym settings", href: "/owner/settings", icon: Settings, short: "Settings" },
     ],
   },
   reception: {
@@ -469,6 +480,11 @@ export const dashboardAreas: Record<
       { label: "Invoices & payments", href: "/reception/payments", icon: CreditCard, short: "Payments" },
       { label: "QR check-in", href: "/reception/check-in", icon: ScanLine, short: "Check-in" },
       { label: "Walk-ins & trials", href: "/reception/visitors", icon: Footprints, short: "Visitors" },
+      // owner-level pages: each one shows only if the owner / super admin switched it on for the receptionist (Gym settings)
+      { label: "Packages & pricing", href: "/reception/packages", icon: Tags, short: "Packages", feature: "packages" },
+      { label: "Member requests", href: "/reception/requests", icon: Inbox, short: "Requests", feature: "requests" },
+      { label: "Reports", href: "/reception/reports", icon: BarChart3, short: "Reports", feature: "reports" },
+      { label: "Audit logs", href: "/reception/audit", icon: ScrollText, short: "Audit", feature: "audit" },
     ],
   },
   member: {
@@ -488,6 +504,7 @@ export const dashboardAreas: Record<
 export const deskText = {
   amountInvalid: "Please enter a valid amount.",
   checkIn: {
+    scanButton: "Scan QR",
     title: "QR check-in",
     subtitle: "Scan the member's QR pass, or type their member ID or phone number.",
     startCamera: "Start camera",
@@ -667,6 +684,9 @@ export const settingsText = {
   timezone: "Time zone",
   timezoneHint: "Decides when “today” starts for check-ins, due dates and reports.",
   reminder: "Remind about renewals (days before the end)",
+  accessTitle: "What the receptionist may also do",
+  needsMigration: "The receptionist access switches will appear here after you run supabase/update_0008.sql once in the Supabase SQL Editor.",
+  accessHint: "Everything is off until you tick it. Creating or changing logins (staff & roles) always stays with the owner and super admin. Switch what you need, then save.",
   save: "Save settings",
   saved: "Settings saved.",
   nameRequired: "Please enter the gym name.",

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireOwner } from "@/lib/auth/operator";
+import { requireManager } from "@/lib/auth/operator";
 import { createClient } from "@/lib/supabase/server";
 import { dbMessage, number, text } from "@/lib/actions-util";
 import type { FormState } from "@/lib/desk/types";
@@ -22,7 +22,7 @@ const packageSchema = z.object({
 
 /** Create or edit a package. Existing memberships keep the price they were sold at (invoices copy the amount). */
 export async function savePackage(_prev: FormState, formData: FormData): Promise<FormState> {
-  const session = await requireOwner();
+  const session = await requireManager("packages");
   if (!session) return { error: usersText.notAllowed };
   const parsed = packageSchema.safeParse({
     id: text(formData, "id"),
@@ -46,13 +46,13 @@ export async function savePackage(_prev: FormState, formData: FormData): Promise
   const supabase = await createClient();
   const { error } = d.id ? await supabase.from("packages").update(row).eq("id", d.id) : await supabase.from("packages").insert(row);
   if (error) return { error: error.code === "23505" ? ownerText.packages.nameTaken : dbMessage(error, usersText.generic) };
-  for (const p of ["/owner/packages", "/owner", "/reception/admission"]) revalidatePath(p);
+  for (const p of ["/owner/packages", "/owner", "/owner/admission", "/reception/packages", "/reception/admission"]) revalidatePath(p);
   return { ok: d.id ? ownerText.packages.updated : ownerText.packages.created, at: Date.now() };
 }
 
 /** Approve or reject a renewal / cancellation request. (Approving a cancellation cancels the membership in the database.) */
 export async function reviewRequest(_prev: FormState, formData: FormData): Promise<FormState> {
-  const session = await requireOwner();
+  const session = await requireManager("requests");
   const id = uuid.safeParse(text(formData, "requestId"));
   const decision = z.enum(["approved", "rejected"]).safeParse(text(formData, "decision"));
   const note = text(formData, "note").slice(0, 1000);
@@ -67,6 +67,6 @@ export async function reviewRequest(_prev: FormState, formData: FormData): Promi
     .select("id");
   if (error) return { error: dbMessage(error, usersText.generic) };
   if (!data?.length) return { error: ownerText.requests.alreadyDecided };
-  for (const p of ["/owner/requests", "/owner", "/member/membership"]) revalidatePath(p);
+  for (const p of ["/owner/requests", "/reception/requests", "/owner", "/member/membership"]) revalidatePath(p);
   return { ok: decision.data === "approved" ? ownerText.requests.approved : ownerText.requests.rejected, at: Date.now() };
 }

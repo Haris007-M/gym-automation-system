@@ -26,8 +26,9 @@ Open **SQL Editor → New query**, paste each file completely, press **Run**:
 5. `migrations/0005_dashboard_stats.sql` — summary functions that feed the dashboard charts
 6. `migrations/0006_admission.sql` — the front-desk admission (member + membership + invoice + payment in one transaction)
 7. `migrations/0007_read_only_views.sql` — super admin is read-only in the owner/reception views, renewals, owner reports
+8. `migrations/0008_receptionist_full_access.sql` — the owner picks which owner-level pages (packages, requests, reports, audit logs, billing controls) a receptionist gets; safe to re-run
 
-(`setup_all.sql` is 1–7 in one file, for a brand-new project. If you already ran 1–3, run only the newer ones in order; `update_0006.sql` / `update_0007.sql` are just files 6 and 7.)
+(`setup_all.sql` is 1–8 in one file, for a brand-new project. If you already ran 1–3, run only the newer ones in order; `update_0006.sql` / `update_0007.sql` / `update_0008.sql` are just files 6, 7 and 8.)
 
 (With the Supabase CLI: `supabase link` then `supabase db push` does the same.)
 

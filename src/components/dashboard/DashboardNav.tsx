@@ -9,9 +9,13 @@ import { AREA_ACCESS, type AreaKey, type Role } from "@/lib/auth/roles";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/ui/Logo";
 
-function NavLinks({ area, role, onNavigate }: { area: AreaKey; role: Role; onNavigate?: () => void }) {
+function navFor(area: AreaKey, access: readonly string[]): NavItem[] {
+  return dashboardAreas[area].nav.filter((i) => !i.feature || access.includes(i.feature));
+}
+
+function NavLinks({ area, role, access, onNavigate }: { area: AreaKey; role: Role; access: readonly string[]; onNavigate?: () => void }) {
   const pathname = usePathname();
-  const items: NavItem[] = dashboardAreas[area].nav;
+  const items: NavItem[] = navFor(area, access);
   // roles that can open several areas (owner, super admin) get a quick switcher
   const otherAreas = (Object.keys(AREA_ACCESS) as AreaKey[]).filter((a) => a !== area && AREA_ACCESS[a].includes(role));
 
@@ -71,18 +75,18 @@ function NavLinks({ area, role, onNavigate }: { area: AreaKey; role: Role; onNav
   );
 }
 
-export function DashboardNav({ area, role }: { area: AreaKey; role: Role }) {
-  return <NavLinks area={area} role={role} />;
+export function DashboardNav({ area, role, access = [] }: { area: AreaKey; role: Role; access?: readonly string[] }) {
+  return <NavLinks area={area} role={role} access={access} />;
 }
 
 /**
  * Phones: a floating glass tab bar at the bottom (pages that are ready + "Menu"),
  * and a glass slide-over with the full menu and the user box.
  */
-export function MobileNav({ area, role, footer, gymName }: { area: AreaKey; role: Role; footer: React.ReactNode; gymName?: string }) {
+export function MobileNav({ area, role, footer, gymName, access = [] }: { area: AreaKey; role: Role; footer: React.ReactNode; gymName?: string; access?: readonly string[] }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
-  const ready = dashboardAreas[area].nav.filter((i) => !i.soon).slice(0, 4);
+  const ready = navFor(area, access).filter((i) => !i.soon).slice(0, 4);
 
   useEffect(() => {
     if (!open) return;
@@ -130,7 +134,7 @@ export function MobileNav({ area, role, footer, gymName }: { area: AreaKey; role
               </button>
             </div>
             <div className="flex-1 overflow-y-auto">
-              <NavLinks area={area} role={role} onNavigate={() => setOpen(false)} />
+              <NavLinks area={area} role={role} access={access} onNavigate={() => setOpen(false)} />
             </div>
             {footer}
           </div>
