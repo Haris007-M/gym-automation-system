@@ -1,0 +1,258 @@
+/*
+ * ============================================================================
+ *  THEME — the single source of truth for every design token.
+ *  Colors, fonts, radii, shadows, glass effect, chart colors and layout sizes all
+ *  live in this one file. Change a value here and the whole app updates
+ *  (Tailwind utilities such as `bg-accent`, `text-fg-muted`, `rounded-card`,
+ *  `font-display`, `glass` read from it).
+ *
+ *  Look:  LIGHT = warm cream   ·   DARK = neutral matte charcoal   ·   highlight = orange
+ *  Dark mode is class based: the `dark` class on <html> switches the palette.
+ * ============================================================================
+ */
+
+/* ---- Fonts (self-hosted through npm, no external requests) ---------------- */
+/* Oswald = condensed, bold, uppercase headlines · Montserrat = wide, clean body text (both variable fonts) */
+@import "@fontsource-variable/oswald/wght.css";
+@import "@fontsource-variable/montserrat/wght.css";
+
+/* Class based dark mode: <html class="dark"> */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---- Palette: light = cream ------------------------------------------------ */
+:root {
+  /* surfaces */
+  --bg: #f6f0e1;
+  --surface: #fffbf1;
+  --surface-2: #efe6d2;
+  --border: #e2d6bd;
+
+  /* text */
+  --fg: #2a2418;
+  --fg-muted: #6a604d;
+
+  /* brand = warm ink (primary buttons, chips) */
+  --brand: #2a2418;
+  --brand-hover: #1b170e;
+  --brand-fg: #fbf5e6;
+  --brand-soft: #eee2c8;
+
+  /* highlight = orange */
+  --accent: #ff5a00;
+  --accent-hover: #e65100;
+  --accent-fg: #160a02; /* dark text on orange keeps the contrast above 6:1 */
+  --accent-soft: #ffe1cf;
+  --accent-text: #c23e00; /* orange that stays readable as TEXT on cream */
+
+  /* status */
+  --success: #2c7a43;
+  --success-soft: #dfeed7;
+  --warning: #a35a08;
+  --warning-soft: #f8e7c0;
+  --danger: #b42318;
+  --danger-soft: #f7dcd4;
+  --info: #1d6a96;
+  --info-soft: #dbe9ef;
+
+  /* text drawn on top of photos / banners (always light) */
+  --on-image: #ffffff;
+  --on-image-muted: #e8e2d4;
+  --image-overlay: 12 10 6;
+
+  --ring: #ff5a00;
+
+  /* liquid glass */
+  --glass-bg: rgb(255 251 241 / 0.7);
+  --glass-tint: rgb(255 255 255 / 0.55);
+  --glass-border: rgb(255 255 255 / 0.75);
+  --glass-shine: rgb(255 255 255 / 0.9);
+  --glass-shadow: 0 10px 34px rgb(42 36 24 / 0.14);
+
+  /* cards: soft shadow on cream */
+  --shadow-card: 0 1px 2px rgb(42 36 24 / 0.05), 0 8px 24px rgb(42 36 24 / 0.07);
+  --shadow-pop: 0 18px 50px rgb(42 36 24 / 0.28);
+
+  /* chart palette */
+  --chart-1: #ff5a00; /* orange (main) */
+  --chart-2: #d9a441; /* sand / amber */
+  --chart-3: #8a8272; /* stone */
+  --chart-4: #3f8f6b; /* sage green */
+  --chart-5: #c2503a; /* clay red */
+  --chart-grid: #e6dcc4;
+}
+
+/* ---- Palette: dark = matte charcoal (flat, no gloss) ------------------------ */
+.dark {
+  --bg: #0b0b0b;
+  --surface: #151515;
+  --surface-2: #202020;
+  --border: #2e2e2e;
+
+  --fg: #ece8df;
+  --fg-muted: #9e988b;
+
+  --brand: #ece6d8;
+  --brand-hover: #ffffff;
+  --brand-fg: #151515;
+  --brand-soft: #2a2825;
+
+  --accent: #ff5a00;
+  --accent-hover: #ff7424;
+  --accent-fg: #160a02;
+  --accent-soft: #3a1c0c;
+  --accent-text: #ff8a47;
+
+  --success: #86cf92;
+  --success-soft: #1f2b21;
+  --warning: #f0b749;
+  --warning-soft: #2f2616;
+  --danger: #ff8d7d;
+  --danger-soft: #331d1a;
+  --info: #7cc4e8;
+  --info-soft: #1b2830;
+
+  --on-image-muted: #d8d2c4;
+  --image-overlay: 8 8 8;
+  --ring: #ff7424;
+
+  --glass-bg: rgb(24 24 24 / 0.6);
+  --glass-tint: rgb(255 255 255 / 0.06);
+  --glass-border: rgb(255 255 255 / 0.12);
+  --glass-shine: rgb(255 255 255 / 0.16);
+  --glass-shadow: 0 10px 34px rgb(0 0 0 / 0.55);
+
+  /* matte: cards sit flat, separated by a hairline instead of a shadow */
+  --shadow-card: 0 0 0 transparent;
+  --shadow-pop: 0 18px 50px rgb(0 0 0 / 0.6);
+
+  --chart-1: #ff6a1a;
+  --chart-2: #d7b36a;
+  --chart-3: #8d877a;
+  --chart-4: #6fb592;
+  --chart-5: #d97862;
+  --chart-grid: #2a2a2a;
+}
+
+/* ---- Tokens exposed to Tailwind ------------------------------------------ */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-fg: var(--brand-fg);
+  --color-brand-soft: var(--brand-soft);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+
+  --color-on-image: var(--on-image);
+  --color-on-image-muted: var(--on-image-muted);
+  --color-ring: var(--ring);
+
+  --shadow-card: var(--shadow-card);
+  --shadow-pop: var(--shadow-pop);
+}
+
+/* ---- Typography, radii, layout (static, same in both modes) --------------- */
+@theme {
+  --font-sans: "Montserrat Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Oswald Variable", "Arial Narrow", Impact, ui-sans-serif, sans-serif;
+
+  --radius-card: 1.25rem;
+  --radius-control: 0.875rem;
+
+  --container-page: 72rem;
+  --spacing-header: 5.5rem;
+}
+
+/* ---- Liquid glass ---------------------------------------------------------------
+ * A frosted, translucent surface with a bright inner edge (like light catching glass).
+ * Use on navigation only: <nav class="glass rounded-3xl">. It needs something behind it
+ * (photo, or the soft orange glow of `app-backdrop`) to look right.
+ */
+@utility glass {
+  background:
+    linear-gradient(135deg, var(--glass-tint), transparent 45%),
+    var(--glass-bg);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-shine),
+    inset 0 -1px 0 rgb(0 0 0 / 0.05),
+    var(--glass-shadow);
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background: var(--surface);
+  }
+}
+
+/* A glowing active "pill" inside glass navigation. */
+@utility glass-active {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.28), transparent 60%), var(--accent);
+  color: var(--accent-fg);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    0 6px 16px rgb(255 90 0 / 0.4);
+}
+
+/* Soft orange glow behind dashboards so the glass has something to refract. */
+@utility app-backdrop {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(48rem 32rem at 100% -8%, rgb(255 90 0 / 0.14), transparent 62%),
+    radial-gradient(42rem 30rem at -8% 108%, rgb(255 90 0 / 0.09), transparent 62%);
+  background-attachment: fixed;
+}
+
+/* ---- Brand typography helpers (from the reference designs) ------------------------
+ * display : big condensed uppercase headline (Oswald)
+ * eyebrow : tiny spaced label with an orange dot above a heading ("● OUR PROGRAMS")
+ * accent-slash : the slanted orange bar used as a decoration next to photos
+ */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 1.02;
+}
+@utility eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--eyebrow-color, var(--accent-text));
+
+  &::before {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 9999px;
+    background: var(--accent);
+  }
+}
+@utility accent-slash {
+  background: var(--accent);
+  clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%);
+}
