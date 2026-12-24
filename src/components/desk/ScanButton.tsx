@@ -1,11 +1,18 @@
 "use client";
 
 import { ScanLine, X } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { deskText } from "@/config/site-data";
 import { Button } from "@/components/ui/Button";
-import { CheckInPanel } from "@/components/desk/CheckInPanel";
+import { Skeleton } from "@/components/ui/Skeleton";
+
+// the scanner code is only downloaded when the pop-up is opened, so the dashboard itself stays light
+const CheckInPanel = dynamic(() => import("@/components/desk/CheckInPanel").then((m) => m.CheckInPanel), {
+  ssr: false,
+  loading: () => <Skeleton className="h-80" />,
+});
 
 /** One button for the dashboard header; it opens the check-in scanner (camera starts at once) in a pop-up. */
 export function ScanButton() {

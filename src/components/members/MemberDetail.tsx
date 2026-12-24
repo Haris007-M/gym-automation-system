@@ -4,7 +4,7 @@ import { ArrowLeft, IdCard, Mail, Phone, Printer, Receipt } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/auth/session";
 import { areaOfBase, canWriteIn } from "@/lib/auth/roles";
-import { membersText } from "@/config/site-data";
+import { deskText, membersText } from "@/config/site-data";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/utils";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
@@ -12,7 +12,7 @@ import { StatusBadge } from "@/components/members/StatusBadge";
 import { PaymentForm } from "@/components/members/PaymentForm";
 import { LoginPanel } from "@/components/members/LoginPanel";
 import { RenewForm } from "@/components/members/RenewForm";
-import { Panel } from "@/components/ui/Panel";
+import { Empty, Panel } from "@/components/ui/Panel";
 
 type Payment = { id: string; amount: number; method: string; reference: string | null; received_at: string };
 
@@ -29,7 +29,7 @@ export async function MemberDetail({ base, id }: { base: string; id: string }) {
   const session = await getSession();
   const canEdit = !!session && canWriteIn(session.profile.role, areaOfBase(base)); // switched views only look
 
-  const [{ data: overview }, { data: invoices }, { data: login }, { data: pkgRows }] = await Promise.all([
+  const [{ data: overview }, { data: invoices }, { data: login }, { data: pkgRows }, { data: visits, count: visitCount }] = await Promise.all([
     supabase.from("members_overview").select("plan_name, start_date, end_date, membership_status, balance_due").eq("id", id).maybeSingle(),
     supabase
       .from("invoices")
@@ -42,6 +42,13 @@ export async function MemberDetail({ base, id }: { base: string; id: string }) {
     canEdit
       ? supabase.from("packages").select("id, name, duration_days, price").eq("is_active", true).order("sort_order").order("price")
       : Promise.resolve({ data: [] as { id: string; name: string; duration_days: number; price: number }[] }),
+    supabase
+      .from("attendance")
+      .select("id, checked_in_at, method, allowed, deny_reason", { count: "exact" })
+      .eq("member_id", id)
+      .order("checked_in_at", { ascending: false })
+      .limit(8)
+      .returns<{ id: string; checked_in_at: string; method: string; allowed: boolean; deny_reason: string | null }[]>(),
   ]);
   const packages = (pkgRows ?? []).map((p) => ({ ...p, price: Number(p.price) }));
 
@@ -139,6 +146,27 @@ export async function MemberDetail({ base, id }: { base: string; id: string }) {
           <RenewForm memberId={member.id} packages={packages} />
         </Panel>
       )}
+
+      <Panel title="Attendance" text={`Latest check-ins${visitCount ? ` · ${visitCount} in total` : ""}`} className="mt-6">
+        {(visits ?? []).length === 0 ? (
+          <Empty>No check-ins yet.</Empty>
+        ) : (
+          <ul className="divide-y divide-border text-sm">
+            {(visits ?? []).map((v) => (
+              <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                <span>
+                  {formatDateTime(v.checked_in_at)}
+                  {!v.allowed && <span className="block text-danger">{deskText.checkIn.reasons[v.deny_reason ?? ""] ?? v.deny_reason}</span>}
+                </span>
+                <span className="flex items-center gap-2">
+                  <Badge tone="neutral">{deskText.checkIn.methods[v.method] ?? v.method}</Badge>
+                  <Badge tone={v.allowed ? "success" : "danger"}>{v.allowed ? deskText.checkIn.allowed : deskText.checkIn.denied}</Badge>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <section className="rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">

@@ -28,7 +28,10 @@ export function Navbar({ gymName }: { gymName?: string }) {
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 px-3 pt-3 sm:px-6">
+    // The header keeps a FIXED height in the page (the collapsed bar), and the bar itself floats on top of it.
+    // So when the phone menu opens it drops down OVER the hero instead of pushing the whole page down.
+    <header className="sticky top-0 z-40 h-[4.5rem]">
+      <div className="absolute inset-x-0 top-0 px-3 pt-3 sm:px-6">
       <div className="glass mx-auto max-w-page rounded-3xl">
         <div className="flex h-14 items-center justify-between gap-4 px-4">
           <Logo name={gymName} />
@@ -101,6 +104,7 @@ export function Navbar({ gymName }: { gymName?: string }) {
             </ul>
           </nav>
         </div>
+      </div>
       </div>
     </header>
   );

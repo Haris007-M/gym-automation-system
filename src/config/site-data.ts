@@ -450,6 +450,7 @@ export const dashboardAreas: Record<
     nav: [
       { label: "Overview", href: "/super-admin", icon: LayoutDashboard, short: "Home" },
       { label: "Users & roles", href: "/super-admin/users", icon: UserCog, short: "Users" },
+      { label: "Attendance", href: "/super-admin/attendance", icon: CalendarCheck, short: "Attendance" },
       { label: "Gym settings", href: "/super-admin/settings", icon: Settings, short: "Settings" },
       { label: "Audit logs", href: "/super-admin/audit", icon: ScrollText, short: "Audit" },
     ],
@@ -463,6 +464,7 @@ export const dashboardAreas: Record<
       { label: "Members", href: "/owner/members", icon: Users, short: "Members" },
       { label: "Staff & permissions", href: "/owner/staff", icon: UserCog, short: "Staff" },
       { label: "Invoices & payments", href: "/owner/payments", icon: CreditCard, short: "Payments" },
+      { label: "Attendance", href: "/owner/attendance", icon: CalendarCheck, short: "Attendance" },
       { label: "Packages & pricing", href: "/owner/packages", icon: Tags, short: "Packages" },
       { label: "Member requests", href: "/owner/requests", icon: Inbox, short: "Requests" },
       { label: "Reports", href: "/owner/reports", icon: BarChart3, short: "Reports" },
@@ -479,6 +481,7 @@ export const dashboardAreas: Record<
       { label: "Members", href: "/reception/members", icon: Users, short: "Members" },
       { label: "Invoices & payments", href: "/reception/payments", icon: CreditCard, short: "Payments" },
       { label: "QR check-in", href: "/reception/check-in", icon: ScanLine, short: "Check-in" },
+      { label: "Attendance", href: "/reception/attendance", icon: CalendarCheck, short: "Attendance" },
       { label: "Walk-ins & trials", href: "/reception/visitors", icon: Footprints, short: "Visitors" },
       // owner-level pages: each one shows only if the owner / super admin switched it on for the receptionist (Gym settings)
       { label: "Packages & pricing", href: "/reception/packages", icon: Tags, short: "Packages", feature: "packages" },
@@ -503,6 +506,25 @@ export const dashboardAreas: Record<
 /* ------------------------------------------------------------------ front desk (check-in, invoices, visitors) */
 export const deskText = {
   amountInvalid: "Please enter a valid amount.",
+  attendance: {
+    title: "Attendance",
+    subtitle: "Who came to the gym, day by day. Refused scans are listed too.",
+    present: "Present",
+    refused: "Refused",
+    month: "Visits this month",
+    prev: "Previous day",
+    next: "Next day",
+    today: "Today",
+    day: "Day",
+    go: "Show",
+    all: "All",
+    tabs: { all: "All", allowed: "Present", denied: "Refused" } as Record<string, string>,
+    searchPlaceholder: "Search by member name, ID or phone",
+    empty: "No check-ins on this day.",
+    emptySearch: "No check-ins match this search.",
+    recordedBy: "Checked in by",
+    entries: (n: number) => (n === 1 ? "1 entry" : `${n} entries`),
+  },
   checkIn: {
     scanButton: "Scan QR",
     title: "QR check-in",
