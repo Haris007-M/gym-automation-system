@@ -3,6 +3,8 @@ import { logout } from "@/lib/auth/actions";
 import { getGym } from "@/lib/gym";
 import { getReceptionAccess } from "@/lib/auth/manager";
 import type { Session } from "@/lib/auth/session";
+import { getMyMember } from "@/lib/data/member";
+import { fileUrl } from "@/lib/members/files";
 import { Eye } from "lucide-react";
 import { dashboardAreas, readOnlyText, roleLabels } from "@/config/site-data";
 import type { AreaKey, Role } from "@/lib/auth/roles";
@@ -13,13 +15,18 @@ import { Logo } from "@/components/ui/Logo";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { DashboardNav, MobileNav } from "@/components/dashboard/DashboardNav";
 
-function UserBox({ session }: { session: Session }) {
+function UserBox({ session, photo }: { session: Session; photo: string | null }) {
   const { full_name, email, role } = session.profile;
   const initials = (full_name || email || "?").split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
   return (
     <div className="space-y-3 border-t border-border/60 p-4">
       <div className="flex items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent-soft font-display font-bold text-accent-text">{initials}</span>
+        {photo ? (
+          // eslint-disable-next-line @next/next/no-img-element -- private file behind a login check, must not go through the image cache
+          <img src={photo} alt="" className="size-10 shrink-0 rounded-full bg-accent-soft object-cover" />
+        ) : (
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent-soft font-display font-bold text-accent-text">{initials}</span>
+        )}
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{full_name || "Unnamed user"}</p>
           <p className="truncate text-xs text-fg-muted">{roleLabels[role]}</p>
@@ -44,7 +51,8 @@ function UserBox({ session }: { session: Session }) {
 export async function DashboardShell({ area, session, children }: { area: AreaKey; session: Session; children: React.ReactNode }) {
   const gym = await getGym();
   const access = session.profile.role === "receptionist" ? await getReceptionAccess() : []; // owner-level pages given to the receptionist
-  const userBox = <UserBox session={session} />;
+  const me = session.profile.role === "member" ? await getMyMember() : null; // only members have a photo; everyone else keeps the initials
+  const userBox = <UserBox session={session} photo={me?.photo_path ? fileUrl(me.id, "photo", me.updated_at) : null} />;
   const viewOnly = !AREA_OWN[session.profile.role].includes(area); // "switch view" is look-only
   return (
     <div className="app-backdrop min-h-dvh lg:flex lg:gap-3 lg:p-3 print:block print:bg-none print:p-0">
