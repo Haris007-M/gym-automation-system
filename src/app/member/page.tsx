@@ -12,6 +12,7 @@ import Link from "next/link";
 import { QrCode } from "lucide-react";
 import { ComingSoon, PageTitle, StatCard } from "@/components/dashboard/Widgets";
 import { CardFace } from "@/components/members/CardFace";
+import { fileUrl } from "@/lib/members/files";
 import { PrintButton } from "@/components/members/PrintButton";
 import { DownloadCardButton } from "@/components/members/DownloadCardButton";
 import { BarsChart, ProgressRing } from "@/components/charts/Charts";
@@ -45,9 +46,9 @@ export default async function MemberHome() {
       </div>
       {m ? (
         <>
-          <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,28rem)_1fr] lg:gap-6">
-            {me && svg && <CardFace gymName={gym.name} name={me.full_name} code={me.member_code} plan={m.plan_name} endDate={m.end_date} svg={svg} className="mx-auto lg:mx-0" />}
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-rows-2 print:hidden">
+          <div className="grid items-stretch gap-4 2xl:grid-cols-[minmax(0,28rem)_1fr] 2xl:gap-6">
+            {me && svg && <CardFace gymName={gym.name} name={me.full_name} code={me.member_code} plan={m.plan_name} endDate={m.end_date} svg={svg} photo={me.photo_path ? fileUrl(me.id, "photo", me.updated_at) : null} className="mx-auto lg:mx-0" />}
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 2xl:grid-rows-2 print:hidden">
               <StatCard label="Member ID" value={m.member_code} icon={IdCard} />
               <StatCard label={m.plan_name ? `Plan: ${m.plan_name}` : "Plan"} value={chartText.statusLabels[m.membership_status] ?? m.membership_status} icon={Dumbbell} tone={m.membership_status === "active" ? "success" : "warning"} />
               <StatCard label="Valid until" value={m.end_date ?? "—"} icon={CalendarDays} tone="accent" />

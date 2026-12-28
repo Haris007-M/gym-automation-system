@@ -6,6 +6,7 @@ import { qrSvg } from "@/lib/qr";
 import { membersText } from "@/config/site-data";
 import { getGym } from "@/lib/gym";
 import { CardFace } from "@/components/members/CardFace";
+import { fileUrl } from "@/lib/members/files";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/utils";
 import { PrintButton } from "@/components/members/PrintButton";
 import { DownloadCardButton } from "@/components/members/DownloadCardButton";
@@ -20,7 +21,7 @@ export async function MemberCard({ base, id }: { base: string; id: string }) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const supabase = await createClient();
 
-  const { data: member } = await supabase.from("members").select("id, member_code, qr_token, full_name, phone").eq("id", id).maybeSingle();
+  const { data: member } = await supabase.from("members").select("id, member_code, qr_token, full_name, phone, photo_path, updated_at").eq("id", id).maybeSingle();
   if (!member) notFound();
 
   const [{ data: overview }, { data: invoice }] = await Promise.all([
@@ -51,7 +52,7 @@ export async function MemberCard({ base, id }: { base: string; id: string }) {
         </div>
       </div>
 
-      <CardFace gymName={gym.name} name={member.full_name} code={member.member_code} plan={overview?.plan_name ?? null} endDate={overview?.end_date ?? null} svg={svg} />
+      <CardFace gymName={gym.name} name={member.full_name} code={member.member_code} plan={overview?.plan_name ?? null} endDate={overview?.end_date ?? null} svg={svg} photo={member.photo_path ? fileUrl(member.id, "photo", member.updated_at) : null} />
 
       {invoice && (
         <section aria-label="Receipt" className="mt-8 break-inside-avoid rounded-2xl border border-neutral-300 bg-white p-6 text-neutral-900 print:mt-6 print:border-neutral-400">
