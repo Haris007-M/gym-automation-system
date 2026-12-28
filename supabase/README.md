@@ -27,8 +27,9 @@ Open **SQL Editor → New query**, paste each file completely, press **Run**:
 6. `migrations/0006_admission.sql` — the front-desk admission (member + membership + invoice + payment in one transaction)
 7. `migrations/0007_read_only_views.sql` — super admin is read-only in the owner/reception views, renewals, owner reports
 8. `migrations/0008_receptionist_full_access.sql` — the owner picks which owner-level pages (packages, requests, reports, audit logs, billing controls) a receptionist gets; safe to re-run
+9. `migrations/0009_member_care_and_fixes.sql` — one clean format for phone numbers, cancelled memberships close their invoice, the discount limit is enforced on the invoice itself; safe to re-run. Run it **before** publishing the matching app version
 
-(`setup_all.sql` is 1–8 in one file, for a brand-new project. If you already ran 1–3, run only the newer ones in order; `update_0006.sql` / `update_0007.sql` / `update_0008.sql` are just files 6, 7 and 8.)
+(`setup_all.sql` is 1–9 in one file, for a brand-new project. If you already ran 1–3, run only the newer ones in order; `update_0006.sql` / `update_0007.sql` / `update_0008.sql` / `update_0009.sql` are just files 6, 7, 8 and 9.)
 
 (With the Supabase CLI: `supabase link` then `supabase db push` does the same.)
 
@@ -65,7 +66,7 @@ Everything else (owner, receptionists, members) is created from the app afterwar
 
 `gym_settings` · `profiles` · `members` · `packages` · `memberships` · `invoices` · `payments` · `attendance` · `membership_requests` · `visitors` · `audit_logs` · view `members_overview`
 
-Storage paths: `member-files/<member_id>/photo.jpg`, `member-files/<member_id>/id-document.pdf`.
+Storage paths: `member-files/<member_id>/photo`, `member-files/<member_id>/id-document` (no extension: a new upload replaces the old file).
 
 ## Daily job
 
@@ -78,7 +79,7 @@ Storage paths: `member-files/<member_id>/photo.jpg`, `member-files/<member_id>/i
 npm run db:test
 ```
 
-Runs the three migrations in an in-memory Postgres and checks ~100 security scenarios (each role, each forbidden action).
+Runs all migrations in an in-memory Postgres and checks 230+ security scenarios (each role, each forbidden action).
 Run it again after any change to the SQL files.
 
 ## Good to know

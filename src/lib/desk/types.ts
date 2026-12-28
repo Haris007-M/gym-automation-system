@@ -4,7 +4,7 @@ export type CheckInResult = {
   already_checked_in?: boolean;
   ends_on?: string;
   days_left?: number;
-  member?: { id: string; code: string; full_name: string };
+  member?: { id: string; code: string; full_name: string; photo_path?: string | null };
 };
 export type CheckInState = { error?: string; result?: CheckInResult; at?: number };
 

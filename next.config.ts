@@ -19,6 +19,7 @@ const nextConfig: NextConfig = {
     minimumCacheTTL: 60 * 60 * 24 * 30, // photos never change: cache a month
   },
   experimental: {
+    serverActions: { bodySizeLimit: "3500kb" }, // member photos and ID documents (max 3 MB) + form overhead
     optimizePackageImports: ["lucide-react", "recharts"],
   },
   async headers() {

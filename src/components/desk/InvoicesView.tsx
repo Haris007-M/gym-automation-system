@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { memberSearchFilter } from "@/lib/phone";
 import { areaOfBase, canWriteIn, type Role } from "@/lib/auth/roles";
 import { canManageFrom } from "@/lib/auth/manager";
 import { deskText } from "@/config/site-data";
@@ -43,7 +44,7 @@ export async function InvoicesView({ base, role, tab, q = "", page = 1 }: { base
 
   let memberIds: string[] = [];
   if (search) {
-    const { data } = await supabase.from("members").select("id").or(`full_name.ilike.%${search}%,phone.ilike.%${search}%,member_code.ilike.%${search}%`).limit(50);
+    const { data } = await supabase.from("members").select("id").or(memberSearchFilter(search)).limit(50);
     memberIds = (data ?? []).map((m) => m.id);
   }
 

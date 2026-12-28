@@ -1,11 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Check, Quote } from "lucide-react";
-import { about, cta, features, gallery, highlights, packages, programs, testimonials } from "@/config/site-data";
+import { about, cta, features, gallery, highlights, packageExtras, packagesSection, programs, testimonials } from "@/config/site-data";
 import { ButtonLink } from "@/components/ui/Button";
 import { Highlight } from "@/components/ui/Highlight";
 import { SectionHead } from "@/components/landing/SectionHead";
 import { cn, formatMoney } from "@/lib/utils";
+import { getPublicPackages } from "@/lib/packages";
 
 const wrap = "mx-auto max-w-page px-4 py-14 sm:px-6 sm:py-20";
 
@@ -111,18 +112,31 @@ export function Features() {
   );
 }
 
-export function Packages() {
+/** "per month", "per 3 months", "per year"; any other length is shown in days. */
+const periodLabel = (days: number) => {
+  if (days === 365 || days === 366) return "per year";
+  if (days % 30 !== 0) return `for ${days} day${days === 1 ? "" : "s"}`;
+  return days === 30 ? "per month" : `per ${days / 30} months`;
+};
+
+/** Prices come from the dashboard (Packages & pricing), so the website always shows what the front desk sells. */
+export async function Packages() {
+  const packages = (await getPublicPackages()).map((p) => {
+    const extra = packageExtras[p.name];
+    return { ...p, badge: extra?.badge, perks: extra?.perks ?? (p.description ? [p.description] : []) };
+  });
   return (
     <section id="packages" className="bg-surface-2">
       <div className={wrap}>
-        <SectionHead eyebrow="Packages" title="Choose your membership" highlight="membership" text="Sample prices. Change them in one file." align="center" />
+        <SectionHead eyebrow="Packages" title="Choose your membership" highlight="membership" text={packagesSection.text} align="center" />
+        {packages.length === 0 && <p className="mt-10 text-center text-fg-muted">{packagesSection.empty}</p>}
         <ul className="mt-10 grid gap-6 md:grid-cols-3">
           {packages.map((p) => (
             <li
               key={p.name}
               className={cn(
                 "relative flex flex-col rounded-card border bg-surface p-7 shadow-card",
-                p.highlight ? "border-2 border-accent md:-translate-y-3" : "border-border",
+                p.badge ? "border-2 border-accent md:-translate-y-3" : "border-border",
               )}
             >
               {p.badge && (
@@ -131,7 +145,7 @@ export function Packages() {
               <h3 className="display text-2xl">{p.name} plan</h3>
               <p className="mt-4">
                 <span className="display block text-5xl">{formatMoney(p.price)}</span>
-                <span className="mt-1 block text-sm text-fg-muted">{p.period}</span>
+                <span className="mt-1 block text-sm text-fg-muted">{periodLabel(p.duration_days)}</span>
               </p>
               <ul className="mt-6 flex-1 space-y-3 border-t border-border pt-6 text-sm">
                 {p.perks.map((perk) => (
@@ -141,7 +155,7 @@ export function Packages() {
                   </li>
                 ))}
               </ul>
-              <ButtonLink href="/#contact" variant={p.highlight ? "accent" : "outline"} size="lg" className="mt-8 w-full uppercase">
+              <ButtonLink href="/#contact" variant={p.badge ? "accent" : "outline"} size="lg" className="mt-8 w-full uppercase">
                 Choose {p.name}
               </ButtonLink>
             </li>

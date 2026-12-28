@@ -10,7 +10,7 @@ import { Pager } from "@/components/ui/Pager";
 const t = ownerText.audit;
 const PAGE = 25;
 /** Never shown on screen, even to owners: secrets and file locations. */
-const HIDDEN = new Set(["qr_token", "photo_path", "id_document_path", "updated_at", "created_at", "created_by"]);
+const HIDDEN = new Set(["qr_token", "phone_key", "photo_path", "id_document_path", "updated_at", "created_at", "created_by"]);
 
 type Row = { id: number; actor_id: string | null; actor_role: string | null; action: string; table_name: string; record_id: string | null; old_data: Record<string, unknown> | null; new_data: Record<string, unknown> | null; created_at: string };
 

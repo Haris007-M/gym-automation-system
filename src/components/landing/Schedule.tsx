@@ -13,7 +13,7 @@ export function Schedule() {
 
   return (
     <section id="schedule" className="mx-auto max-w-page px-4 py-14 sm:px-6 sm:py-20">
-      <SectionHead eyebrow="Weekly timetable" title="Our schedule" highlight="schedule" text="Pick a class type to see when it runs. Times are samples; edit them in one file." align="center" />
+      <SectionHead eyebrow="Weekly timetable" title="Our schedule" highlight="schedule" text="Pick a class type to see when it runs." align="center" />
 
       <div role="tablist" aria-label="Class type" className="mt-10 flex flex-wrap justify-center gap-2">
         {schedule.categories.map((c, i) => (

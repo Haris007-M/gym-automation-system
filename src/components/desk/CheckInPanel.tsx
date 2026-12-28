@@ -6,6 +6,7 @@ import { checkIn } from "@/lib/desk/actions";
 import type { CheckInState } from "@/lib/desk/types";
 import { deskText } from "@/config/site-data";
 import { cn, formatDate } from "@/lib/utils";
+import { fileUrl } from "@/lib/members/files";
 import { Button } from "@/components/ui/Button";
 import { inputClass } from "@/components/ui/fields";
 import { FormMessage } from "@/components/ui/FormMessage";
@@ -158,6 +159,10 @@ export function CheckInPanel({ autoStart = false }: { autoStart?: boolean }) {
             )}
           >
             {r.allowed ? <CheckCircle2 className="mx-auto size-16" aria-hidden /> : <XCircle className="mx-auto size-16" aria-hidden />}
+            {r.member?.photo_path && (
+              // eslint-disable-next-line @next/next/no-img-element -- private file behind a login check, must not go through the image cache
+              <img src={fileUrl(r.member.id, "photo", String(state.at))} alt="" className="mx-auto mt-3 size-28 rounded-full border-2 border-current object-cover" />
+            )}
             <h2 className="display mt-3 text-4xl">{r.allowed ? t.allowedTitle : t.deniedTitle}</h2>
             {r.member && (
               <p className="mt-2 text-xl font-semibold text-fg">

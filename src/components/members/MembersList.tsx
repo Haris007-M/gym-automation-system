@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Phone, Search, UserPlus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { memberSearchFilter } from "@/lib/phone";
 import { getSession } from "@/lib/auth/session";
 import { areaOfBase, canWriteIn } from "@/lib/auth/roles";
 import { membersText } from "@/config/site-data";
@@ -11,7 +12,7 @@ import { inputClass } from "@/components/ui/fields";
 import { StatusBadge } from "@/components/members/StatusBadge";
 
 const PAGE = 20;
-const STATUSES = ["active", "pending", "expired", "dues"];
+const STATUSES = ["active", "pending", "expired", "dues", "archived"];
 
 /** Keep letters, digits and a few harmless symbols; this text goes into a database filter. */
 const cleanSearch = (v: string) => v.normalize("NFKC").replace(/[^\p{L}\p{N} +.@-]/gu, "").trim().slice(0, 40);
@@ -27,12 +28,12 @@ export async function MembersList({ base, q = "", status = "", page = 1 }: { bas
   let query = supabase
     .from("members_overview")
     .select("id, member_code, full_name, phone, plan_name, end_date, membership_status, balance_due", { count: "exact" })
-    .eq("is_archived", false)
+    .eq("is_archived", filter === "archived")
     .order("created_at", { ascending: false })
     .range(from, from + PAGE - 1);
-  if (search) query = query.or(`full_name.ilike.%${search}%,phone.ilike.%${search}%,member_code.ilike.%${search}%`);
+  if (search) query = query.or(memberSearchFilter(search));
   if (filter === "dues") query = query.gt("balance_due", 0);
-  else if (filter) query = query.eq("membership_status", filter);
+  else if (filter && filter !== "archived") query = query.eq("membership_status", filter);
   const { data: rows, count } = await query;
 
   const pages = Math.max(1, Math.ceil((count ?? 0) / PAGE));

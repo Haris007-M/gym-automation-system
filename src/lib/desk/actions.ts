@@ -6,6 +6,7 @@ import { requireManager, requireOperator } from "@/lib/auth/operator";
 import { createClient } from "@/lib/supabase/server";
 import { dbMessage, number, text } from "@/lib/actions-util";
 import { zonedToIso } from "@/lib/utils";
+import { normalizePhone } from "@/lib/phone";
 import type { CheckInResult, CheckInState, FormState, RenewState, RenewResult } from "@/lib/desk/types";
 import { deskText, usersText } from "@/config/site-data";
 
@@ -36,16 +37,18 @@ export async function checkIn(_prev: CheckInState, formData: FormData): Promise<
     args = { p_qr_token: code, p_method: "qr" };
   } else {
     const isCode = /^m-?\d{1,9}$/i.test(code);
-    const query = supabase.from("members").select("id");
+    const query = supabase.from("members").select("id, is_archived");
     const { data, error } = isCode
       ? await query.eq("member_code", `M-${code.replace(/\D/g, "").padStart(6, "0")}`).limit(2)
       : phoneRe.test(code)
-        ? await query.eq("phone", code).limit(2)
+        ? await query.eq("phone_key", normalizePhone(code)).limit(20)
         : { data: null, error: null };
     if (error || !data) return { error: deskText.checkIn.codeInvalid };
     if (data.length === 0) return { error: deskText.checkIn.notFound };
-    if (data.length > 1) return { error: deskText.checkIn.ambiguous };
-    args = { p_member_id: data[0].id, p_method: "manual" };
+    const live = data.filter((m) => !m.is_archived); // an archived member may have had the same number
+    const matches = live.length ? live : data;
+    if (matches.length > 1) return { error: deskText.checkIn.ambiguous };
+    args = { p_member_id: matches[0].id, p_method: "manual" };
   }
 
   const { data, error } = await supabase.rpc("check_in_member", args);

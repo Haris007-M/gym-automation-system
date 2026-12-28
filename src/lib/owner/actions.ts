@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { requireManager } from "@/lib/auth/operator";
 import { createClient } from "@/lib/supabase/server";
@@ -46,6 +46,7 @@ export async function savePackage(_prev: FormState, formData: FormData): Promise
   const supabase = await createClient();
   const { error } = d.id ? await supabase.from("packages").update(row).eq("id", d.id) : await supabase.from("packages").insert(row);
   if (error) return { error: error.code === "23505" ? ownerText.packages.nameTaken : dbMessage(error, usersText.generic) };
+  updateTag("public-packages"); // the website shows the new price right away
   for (const p of ["/owner/packages", "/owner", "/owner/admission", "/reception/packages", "/reception/admission"]) revalidatePath(p);
   return { ok: d.id ? ownerText.packages.updated : ownerText.packages.created, at: Date.now() };
 }

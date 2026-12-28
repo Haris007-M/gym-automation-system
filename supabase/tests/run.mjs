@@ -1,10 +1,11 @@
-// Runs the three migrations on an in-memory Postgres (PGlite) with a tiny stand-in for
+// Runs all migrations on an in-memory Postgres (PGlite) with a tiny stand-in for
 // Supabase's auth / storage schemas, then checks the security rules from every role's view.
 //   npm run db:test
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { memberSearchFilter, normalizePhone } from "../../src/lib/phone.ts"; // plain TypeScript: needs Node 22.18 or newer
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const migration = (f) => readFileSync(join(dir, "..", "migrations", f), "utf8");
@@ -30,7 +31,7 @@ await db.exec(`
   create function storage.foldername(name text) returns text[] language sql immutable
     as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
 `);
-for (const f of ["0001_schema.sql", "0002_security.sql", "0003_seed.sql", "0004_force_password_change.sql", "0005_dashboard_stats.sql", "0006_admission.sql", "0007_read_only_views.sql", "0008_receptionist_full_access.sql", "0008_receptionist_full_access.sql"]) await db.exec(migration(f)); // 0008 twice: it must be re-runnable
+for (const f of ["0001_schema.sql", "0002_security.sql", "0003_seed.sql", "0004_force_password_change.sql", "0005_dashboard_stats.sql", "0006_admission.sql", "0007_read_only_views.sql", "0008_receptionist_full_access.sql", "0008_receptionist_full_access.sql", "0009_member_care_and_fixes.sql", "0009_member_care_and_fixes.sql"]) await db.exec(migration(f)); // 0008 and 0009 twice: they must be re-runnable
 
 // ---- tiny test toolkit --------------------------------------------------------------------
 let passed = 0;
@@ -541,6 +542,93 @@ await denied("member cannot upload files", () => as(U.m1, () => q(`insert into s
 
   ok("super admin can clear the switches", (await setAcc(U.super, [])).length === 1);
   await denied("all OFF again: receptionist cannot create a package", () => as(U.recep, pk), /row-level security/);
+}
+
+// ---- phone numbers, cancelled invoices, discount limit, member care (0009) ------------------------------------------------------------------
+{
+  const typed = ["0300 1234567", "03001234567", "+92 300 1234567", "0092-300-1234567", "923001234567", "3001234567", "+92 (0)300 1234567", "920300 1234567",
+    "042 35123456", "+44 7700 900123", "+31612345678", "+3012345678", "12345", "", "-----", " +92-300-1234567 "];
+  const sqlKeys = [];
+  for (const t of typed) sqlKeys.push((await q("select private.normalize_phone($1) k", [t]))[0].k);
+  ok("the database and the app clean phone numbers the same way", typed.every((t, i) => normalizePhone(t) === sqlKeys[i]), JSON.stringify(typed.map((t, i) => [t, normalizePhone(t), sqlKeys[i]])));
+  ok("every way of typing one Pakistani number gives one result", new Set(sqlKeys.slice(0, 8)).size === 1 && sqlKeys[0] === "923001234567", sqlKeys.slice(0, 8).join());
+  ok("foreign numbers are left alone", sqlKeys[9] === "447700900123" && sqlKeys[10] === "31612345678" && sqlKeys[11] === "3012345678");
+
+  const admit = (u, phone, pay = null, discount = 0) => as(u, async () =>
+    (await q("select public.admit_member('Phone Test',$1,null,null,null,null,null,null,null,null,true,$2,$3,$4,'cash',null) r", [phone, monthly, discount, pay]))[0].r);
+  const status = async (table, rowId) => (await q(`select status::text s from public.${table} where id = $1`, [rowId]))[0].s;
+  const price = (await q("select price::float8 p from public.packages where id = $1", [monthly]))[0].p;
+
+  const a = await admit(U.recep, "0345 1112223");
+  await denied("same number typed differently cannot be admitted twice", () => admit(U.recep, "+92-345-1112223"), /already exists \(M-\d+\)/);
+  await denied("a number without digits is refused", () => admit(U.recep, "-----"), /valid phone number/);
+  const saved = (await q("select phone, phone_key from public.members where id = $1", [a.member_id]))[0];
+  ok("the number is kept as typed, with a clean copy", saved.phone === "0345 1112223" && saved.phone_key === "923451112223");
+  ok("the clean copy is in members_overview", (await as(U.recep, () => q("select 1 from public.members_overview where phone_key = '923451112223'"))).length === 1);
+  ok("search finds a part of the number however it was typed", ["0345 111", "0345-1112223", "+92345111", "3451112"].every((s) => /phone_key\.ilike\.%(92)?345111/.test(memberSearchFilter(s))));
+  await denied("nobody can write the clean copy by hand", () => as(U.recep, () => q("update public.members set phone_key = '1' where id = $1", [a.member_id])), /permission denied/);
+  await as(U.m1, () => q("update public.members set phone = '0312 0000001' where id = $1", [ali.id]));
+  ok("a member changing their own phone updates the clean copy", (await q("select phone_key k from public.members where id = $1", [ali.id]))[0].k === "923120000001");
+  await denied("a member cannot take someone else's number (and learns no member ID)", () => as(U.m1, () => q("update public.members set phone = '03451112223' where id = $1", [ali.id])), /^this phone number is already in use$/);
+
+  // editing and archiving
+  ok("receptionist can edit a member's details", (await as(U.recep, () => q("update public.members set full_name = 'New Name', address = 'Street 1' where id = $1 returning id", [a.member_id]))).length === 1);
+  ok("receptionist can archive a member", (await as(U.recep, () => q("update public.members set is_archived = true where id = $1 returning id", [a.member_id]))).length === 1);
+  const again = await admit(U.recep, "03451112223");
+  ok("an archived member's number can be used again", /^M-/.test(again.member_code));
+  await denied("bringing back an archived member with a taken number is refused", () => as(U.recep, () => q("update public.members set is_archived = false where id = $1", [a.member_id])), /already exists/);
+
+  // cancelling an unpaid membership
+  const cancelByRequest = async (memberId, membershipId) => {
+    const r = (await as(U.recep, () => q("insert into public.membership_requests (member_id, membership_id, type) values ($1,$2,'cancellation') returning id", [memberId, membershipId])))[0];
+    await as(U.owner, () => q("update public.membership_requests set status = 'approved' where id = $1", [r.id]));
+  };
+  await cancelByRequest(again.member_id, again.membership_id);
+  ok("approved cancellation of an unpaid membership closes its invoice", (await status("memberships", again.membership_id)) === "cancelled" && (await status("invoices", again.invoice_id)) === "void");
+  await denied("that invoice takes no money any more", () => as(U.recep, () => q("insert into public.payments (invoice_id, amount, method) values ($1, 100, 'cash')", [again.invoice_id])), /cannot take payments/);
+
+  const part = await admit(U.recep, "0345 9990001", 1000);
+  await cancelByRequest(part.member_id, part.membership_id);
+  ok("a partly paid one is closed too and the payment stays recorded", (await status("invoices", part.invoice_id)) === "void" && (await q("select count(*)::int c from public.payments where invoice_id = $1", [part.invoice_id]))[0].c === 1);
+  ok("nothing is owed after the cancellation", Number((await q("select balance_due b from public.members_overview where id = $1", [part.member_id]))[0].b) === 0);
+
+  await as(U.owner, () => q("update public.gym_settings set receptionist_access = '{requests}'"));
+  const byRecep = await admit(U.recep, "0345 9990002");
+  await as(U.recep, async () => {
+    const r = (await q("insert into public.membership_requests (member_id, membership_id, type) values ($1,$2,'cancellation') returning id", [byRecep.member_id, byRecep.membership_id]))[0];
+    await q("update public.membership_requests set status = 'approved' where id = $1", [r.id]);
+  });
+  ok("also when a receptionist with only the requests switch approves it", (await status("invoices", byRecep.invoice_id)) === "void");
+  await as(U.owner, () => q("update public.gym_settings set receptionist_access = '{}'"));
+
+  const hand = await admit(U.recep, "0345 9990003", 500);
+  await denied("a partly paid invoice still cannot be voided by hand", () => as(U.owner, () => q("update public.invoices set status = 'void' where id = $1", [hand.invoice_id])), /with payments cannot be voided/);
+
+  // an invoice left open by the old version refuses money, and is closed when the migration runs
+  const old = await admit(U.recep, "0345 9990004", 700);
+  await db.exec(`alter table public.memberships disable trigger memberships_after_cancel;
+    update public.memberships set status = 'cancelled' where id = '${old.membership_id}';
+    alter table public.memberships enable trigger memberships_after_cancel;`);
+  await denied("an old left-over invoice takes no money", () => as(U.recep, () => q("insert into public.payments (invoice_id, amount, method) values ($1, 100, 'cash')", [old.invoice_id])), /was cancelled/);
+  await db.exec(migration("0009_member_care_and_fixes.sql"));
+  ok("running the migration closes old left-over invoices only", (await status("invoices", old.invoice_id)) === "void" && (await status("invoices", hand.invoice_id)) === "pending");
+
+  // discount limit, straight on the tables
+  const target = await admit(U.recep, "0345 9990005", price);
+  const newMs = (pkgId) => as(U.recep, async () => (await q("insert into public.memberships (member_id, package_id) values ($1,$2) returning id", [target.member_id, pkgId]))[0].id);
+  const ms = await newMs(monthly);
+  const direct = (u, amount, discount, msId = ms) => as(u, async () => (await q("insert into public.invoices (member_id, membership_id, description, amount, discount) values ($1,$2,'x',$3,$4) returning id", [target.member_id, msId, amount, discount]))[0].id);
+  await denied("receptionist cannot write a cheaper membership invoice directly", () => direct(U.recep, 1, 0), /package price/);
+  await denied("receptionist cannot write a big discount directly", () => direct(U.recep, price, price * 0.5), /needs an owner/);
+  await denied("the limit also covers one-off invoices", () => direct(U.recep, 1000, 500, null), /needs an owner/);
+  ok("a one-off invoice can still have any amount", !!(await direct(U.recep, 750, 0, null)));
+  const okInv = await direct(U.recep, price, price * 0.2);
+  await denied("receptionist cannot lower the amount afterwards", () => as(U.recep, () => q("update public.invoices set amount = 10, discount = 0 where id = $1", [okInv])), /only an owner can change the amount/);
+  await denied("receptionist cannot raise the discount afterwards", () => as(U.recep, () => q("update public.invoices set discount = 4000 where id = $1", [okInv])), /only an owner can change the amount/);
+  ok("owner can still change an unpaid invoice", (await as(U.owner, () => q("update public.invoices set discount = $2 where id = $1 returning id", [okInv, price * 0.6]))).length === 1);
+  await db.exec("insert into public.packages (name, duration_days, price, is_active) values ('Old cheap plan', 365, 1, false)");
+  const oldPkg = await pkg("Old cheap plan");
+  await denied("receptionist cannot sell an off-sale package directly", () => newMs(oldPkg), /not available/);
 }
 
 // ---- report ---------------------------------------------------------------------------------------------------------------------------------

@@ -236,31 +236,19 @@ export const features: { icon: LucideIcon; title: string; text: string }[] = [
   },
 ];
 
-/** Placeholder prices in PKR — change freely. */
-export const packages = [
-  {
-    name: "Monthly",
-    price: 5000,
-    period: "per month",
-    highlight: false,
-    perks: ["Full gym access", "QR member pass", "Member portal", "Group classes"],
-  },
-  {
-    name: "Quarterly",
-    price: 13500,
-    period: "per 3 months",
-    highlight: true,
-    badge: "Most popular",
-    perks: ["Everything in Monthly", "Personal workout plan", "Body check-ups", "Save 10%"],
-  },
-  {
-    name: "Yearly",
-    price: 48000,
-    period: "per year",
-    highlight: false,
-    perks: ["Everything in Quarterly", "Trainer sessions", "Priority support", "Save 20%"],
-  },
-];
+/**
+ * Website section "Choose your membership". Names, prices and lengths come from the dashboard (Packages & pricing).
+ * Only the extra bullet points live here, matched by package name; a package without an entry shows its description.
+ */
+export const packagesSection = {
+  text: "Pick the plan that fits you and start training today.",
+  empty: "Please contact us or visit the front desk for our current packages and prices.",
+};
+export const packageExtras: Record<string, { badge?: string; perks: string[] }> = {
+  Monthly: { perks: ["Full gym access", "QR member pass", "Member portal", "Group classes"] },
+  Quarterly: { badge: "Most popular", perks: ["Everything in Monthly", "Personal workout plan", "Body check-ups"] },
+  Yearly: { perks: ["Everything in Quarterly", "Trainer sessions", "Priority support"] },
+};
 
 /** Texts of the login / password pages. Error messages are deliberately generic (no account guessing). */
 export const authText = {
@@ -386,7 +374,57 @@ export const membersText = {
     { value: "pending", label: "Waiting for payment" },
     { value: "expired", label: "Expired" },
     { value: "dues", label: "Has dues" },
+    { value: "archived", label: "Archived" },
   ],
+};
+
+/** Texts for looking after an existing member: edit, archive, photo and ID, new QR pass, suspend. */
+export const careText = {
+  editButton: "Edit details",
+  editTitle: "Edit member",
+  save: "Save changes",
+  cancel: "Cancel",
+  emailHint: "Contact e-mail only. The e-mail used to log in stays the same.",
+  photoAlt: "Photo of the member",
+  addPhoto: "Add photo",
+  changePhoto: "Change photo",
+  idTitle: "ID document",
+  idText: "A picture or PDF of the ID card. Only staff and the member can open it.",
+  idNone: "No ID document saved yet.",
+  idOpen: "Open ID document",
+  addId: "Add ID",
+  changeId: "Replace ID",
+  fileSaved: "Saved.",
+  fileMissing: "Please choose a file.",
+  fileTooBig: "This file is too big. The limit is 3 MB.",
+  fileType: "This file cannot be used. Choose a JPG, PNG or WebP picture (for an ID, a PDF also works).",
+  uploadFailed: "The file could not be saved. Please try again.",
+  passTitle: "QR pass",
+  passText: "Lost phone or card? Issue a new pass. The old one stops working at once.",
+  passButton: "Issue new QR pass",
+  passConfirm: "Issue a new QR pass? The member's old card and QR code stop working immediately.",
+  passIssued: "New pass issued. Print the new card for the member.",
+  periodsTitle: "Memberships",
+  periodsText: "Suspending blocks entry. The end date does not move, so suspended days are not added back.",
+  periodsNone: "No membership yet.",
+  suspend: "Suspend",
+  suspendConfirm: "Suspend this membership? The member cannot enter until you resume it.",
+  suspended: "Membership suspended.",
+  resume: "Resume",
+  resumeConfirm: "Resume this membership? The member can enter again until the end date.",
+  resumed: "Membership active again.",
+  endedWhileSuspended: "Ended while suspended. Sell a new package below.",
+  changedMeanwhile: "This membership has changed in the meantime. Reload the page and look again.",
+  archiveTitle: "Archive",
+  archiveText: "For people who left the gym. They disappear from the lists and cannot check in. All records are kept.",
+  archiveButton: "Archive member",
+  archiveConfirm: "Archive this member? They cannot check in until you bring them back. Nothing is deleted.",
+  archived: "Member archived.",
+  archivedBadge: "Archived",
+  restoreText: "This member is archived: hidden from the lists and refused at check-in.",
+  restoreButton: "Bring member back",
+  restoreConfirm: "Bring this member back to the lists?",
+  restored: "Member is back in the lists.",
 };
 
 /** Texts of the "Users & roles" / "Staff" pages. */
@@ -432,7 +470,7 @@ export type NavItem = { label: string; href: string; icon: LucideIcon; soon?: bo
 /** Owner-level pages the owner / super admin can hand to the receptionist, one switch each (Gym settings). */
 export const receptionFeatures = [
   { key: "packages", label: "Packages & pricing", hint: "Create, edit and remove membership plans and prices." },
-  { key: "requests", label: "Member requests", hint: "Approve or reject renewal and freeze requests from members." },
+  { key: "requests", label: "Member requests", hint: "Approve or reject renewal and cancellation requests from members." },
   { key: "reports", label: "Reports & money charts", hint: "Collections, outstanding dues, revenue charts and the CSV export." },
   { key: "audit", label: "Audit logs", hint: "See who changed what and when." },
   { key: "billing", label: "Invoice & discount controls", hint: "Void invoices, give discounts above 20 %, change membership status and dates." },
@@ -714,7 +752,7 @@ export const settingsText = {
   nameRequired: "Please enter the gym name.",
   timezoneInvalid: "Please choose a time zone from the list.",
   reminderInvalid: "Reminder days must be between 0 and 60.",
-  note: "If you change the time zone, also update gymTimeZone in the site-data file so dates shown on screen match. The website text, photos and sample prices are edited in the same file.",
+  note: "If you change the time zone, also update gymTimeZone in the site-data file so dates shown on screen match. The website text and photos are edited in the same file. Website prices come from Packages & pricing.",
 };
 export const timeZones = ["Asia/Karachi", "Asia/Dubai", "Asia/Riyadh", "Asia/Kolkata", "Asia/Dhaka", "Europe/London", "Europe/Istanbul", "America/New_York", "America/Los_Angeles", "Australia/Sydney", "UTC"] as const;
 

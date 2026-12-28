@@ -1,23 +1,32 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, IdCard, Mail, Phone, Printer, Receipt } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowLeft, ExternalLink, IdCard, Mail, Pause, Pencil, Phone, Play, Printer, QrCode, Receipt } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/auth/session";
 import { areaOfBase, canWriteIn } from "@/lib/auth/roles";
-import { deskText, membersText } from "@/config/site-data";
-import { formatDate, formatDateTime, formatMoney } from "@/lib/utils";
+import { canManageFrom } from "@/lib/auth/manager";
+import { fileUrl } from "@/lib/members/files";
+import { issueNewPass, setMemberArchived, setMembershipPaused } from "@/lib/members/care";
+import { careText, deskText, membersText } from "@/config/site-data";
+import { formatDate, formatDateTime, formatMoney, todayInGym } from "@/lib/utils";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/members/StatusBadge";
 import { PaymentForm } from "@/components/members/PaymentForm";
 import { LoginPanel } from "@/components/members/LoginPanel";
 import { RenewForm } from "@/components/members/RenewForm";
+import { ConfirmAction, FileUpload } from "@/components/members/MemberCare";
 import { Empty, Panel } from "@/components/ui/Panel";
 
 type Payment = { id: string; amount: number; method: string; reference: string | null; received_at: string };
+type Period = { id: string; status: string; start_date: string | null; end_date: string | null; packages: { name: string } | null };
+
+/** The stored status plus the calendar: a sold period may not have started yet, or be over. */
+const periodStatus = (p: Period, today: string) =>
+  p.status !== "active" ? p.status : p.end_date && p.end_date < today ? "expired" : p.start_date && p.start_date > today ? "upcoming" : "active";
 
 const MEMBER_COLUMNS =
-  "id, member_code, profile_id, full_name, phone, email, gender, date_of_birth, address, emergency_contact_name, emergency_contact_phone, fitness_goals, notes, terms_accepted_at, created_at";
+  "id, member_code, profile_id, full_name, phone, email, gender, date_of_birth, address, emergency_contact_name, emergency_contact_phone, fitness_goals, notes, terms_accepted_at, created_at, updated_at, photo_path, id_document_path, is_archived";
 
 export async function MemberDetail({ base, id }: { base: string; id: string }) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
@@ -28,8 +37,10 @@ export async function MemberDetail({ base, id }: { base: string; id: string }) {
 
   const session = await getSession();
   const canEdit = !!session && canWriteIn(session.profile.role, areaOfBase(base)); // switched views only look
+  const canPause = canEdit && (await canManageFrom(session.profile.role, areaOfBase(base), "billing"));
+  const today = todayInGym();
 
-  const [{ data: overview }, { data: invoices }, { data: login }, { data: pkgRows }, { data: visits, count: visitCount }] = await Promise.all([
+  const [{ data: overview }, { data: invoices }, { data: login }, { data: pkgRows }, { data: visits, count: visitCount }, { data: periods }] = await Promise.all([
     supabase.from("members_overview").select("plan_name, start_date, end_date, membership_status, balance_due").eq("id", id).maybeSingle(),
     supabase
       .from("invoices")
@@ -49,6 +60,13 @@ export async function MemberDetail({ base, id }: { base: string; id: string }) {
       .order("checked_in_at", { ascending: false })
       .limit(8)
       .returns<{ id: string; checked_in_at: string; method: string; allowed: boolean; deny_reason: string | null }[]>(),
+    supabase
+      .from("memberships")
+      .select("id, status, start_date, end_date, packages(name)")
+      .eq("member_id", id)
+      .order("created_at", { ascending: false })
+      .limit(12)
+      .returns<Period[]>(),
   ]);
   const packages = (pkgRows ?? []).map((p) => ({ ...p, price: Number(p.price) }));
 
@@ -70,22 +88,52 @@ export async function MemberDetail({ base, id }: { base: string; id: string }) {
         <ArrowLeft className="size-4" aria-hidden /> All members
       </Link>
 
+      {member.is_archived && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-card border border-warning/40 bg-warning-soft p-4 text-sm text-warning">
+          <p>{careText.restoreText}</p>
+          {canEdit && (
+            <ConfirmAction key="restore" action={setMemberArchived} fields={{ memberId: member.id, archive: "0" }} confirm={careText.restoreConfirm}>
+              <ArchiveRestore className="size-4" aria-hidden /> {careText.restoreButton}
+            </ConfirmAction>
+          )}
+        </div>
+      )}
+
       <section className="rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex min-w-0 flex-wrap items-start gap-4 sm:gap-5">
+          {(member.photo_path || canEdit) && (
+            <div className="space-y-2">
+              {member.photo_path && (
+                // eslint-disable-next-line @next/next/no-img-element -- private file behind a login check, must not go through the image cache
+                <img src={fileUrl(member.id, "photo", member.updated_at)} alt={careText.photoAlt} className="size-28 rounded-2xl border border-border bg-surface-2 object-cover" />
+              )}
+              {canEdit && <FileUpload memberId={member.id} kind="photo" hasFile={!!member.photo_path} />}
+            </div>
+          )}
           <div className="min-w-0">
             <h1 className="display text-3xl sm:text-4xl">{member.full_name}</h1>
             <p className="mt-2 flex flex-wrap items-center gap-2">
               <Badge tone="neutral"><IdCard className="mr-1 size-3.5" aria-hidden /> {member.member_code}</Badge>
               <StatusBadge status={status} />
+              {member.is_archived && <Badge tone="warning">{careText.archivedBadge}</Badge>}
             </p>
             <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-fg-muted">
               <span className="inline-flex items-center gap-1.5"><Phone className="size-4" aria-hidden /> {member.phone}</span>
               {member.email && <span className="inline-flex items-center gap-1.5 break-all"><Mail className="size-4" aria-hidden /> {member.email}</span>}
             </p>
           </div>
-          <ButtonLink href={`${base}/members/${member.id}/card`} variant="accent">
-            <Printer className="size-4" aria-hidden /> {membersText.printCard}
-          </ButtonLink>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {canEdit && (
+              <ButtonLink href={`${base}/members/${member.id}/edit`} variant="outline">
+                <Pencil className="size-4" aria-hidden /> {careText.editButton}
+              </ButtonLink>
+            )}
+            <ButtonLink href={`${base}/members/${member.id}/card`} variant="accent">
+              <Printer className="size-4" aria-hidden /> {membersText.printCard}
+            </ButtonLink>
+          </div>
         </div>
 
         <dl className="mt-5 grid gap-4 rounded-control bg-surface-2 p-4 text-sm sm:grid-cols-4">
@@ -141,7 +189,42 @@ export async function MemberDetail({ base, id }: { base: string; id: string }) {
         )}
       </section>
 
-      {canEdit && (
+      <Panel title={careText.periodsTitle} text={canPause ? careText.periodsText : undefined} className="mt-6">
+        {!periods?.length ? (
+          <Empty>{careText.periodsNone}</Empty>
+        ) : (
+          <ul className="divide-y divide-border text-sm">
+            {periods.map((p) => {
+              const now = periodStatus(p, today);
+              const over = !!p.end_date && p.end_date < today;
+              return (
+                <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                  <span>
+                    <span className="font-semibold">{p.packages?.name}</span>
+                    {p.start_date && <span className="text-fg-muted"> · {formatDate(p.start_date)} → {formatDate(p.end_date)}</span>}
+                    {now === "suspended" && over && <span className="block text-fg-muted">{careText.endedWhileSuspended}</span>}
+                  </span>
+                  <span className="flex flex-wrap items-center gap-2">
+                    <StatusBadge status={now} />
+                    {canPause && (now === "active" || now === "upcoming") && (
+                      <ConfirmAction key="pause" action={setMembershipPaused} fields={{ membershipId: p.id, pause: "1" }} confirm={careText.suspendConfirm}>
+                        <Pause className="size-4" aria-hidden /> {careText.suspend}
+                      </ConfirmAction>
+                    )}
+                    {canPause && now === "suspended" && !over && (
+                      <ConfirmAction key="resume" action={setMembershipPaused} fields={{ membershipId: p.id, pause: "0" }} confirm={careText.resumeConfirm}>
+                        <Play className="size-4" aria-hidden /> {careText.resume}
+                      </ConfirmAction>
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Panel>
+
+      {canEdit && !member.is_archived && (
         <Panel title="Renew or add a package" text="Sell another membership to this member. The new period starts when the current one ends." className="mt-6">
           <RenewForm memberId={member.id} packages={packages} />
         </Panel>
@@ -191,6 +274,35 @@ export async function MemberDetail({ base, id }: { base: string; id: string }) {
             )}
           </div>
         </section>
+
+        <Panel title={careText.idTitle} text={careText.idText}>
+          <div className="flex flex-wrap items-center gap-3">
+            {member.id_document_path ? (
+              <a href={fileUrl(member.id, "id")} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-medium text-accent-text hover:underline">
+                <ExternalLink className="size-4" aria-hidden /> {careText.idOpen}
+              </a>
+            ) : (
+              <p className="text-sm text-fg-muted">{careText.idNone}</p>
+            )}
+            {canEdit && <FileUpload memberId={member.id} kind="id" hasFile={!!member.id_document_path} />}
+          </div>
+        </Panel>
+
+        {canEdit && (
+          <Panel title={careText.passTitle} text={careText.passText}>
+            <ConfirmAction action={issueNewPass} fields={{ memberId: member.id }} confirm={careText.passConfirm}>
+              <QrCode className="size-4" aria-hidden /> {careText.passButton}
+            </ConfirmAction>
+          </Panel>
+        )}
+
+        {canEdit && !member.is_archived && (
+          <Panel title={careText.archiveTitle} text={careText.archiveText}>
+            <ConfirmAction key="archive" action={setMemberArchived} fields={{ memberId: member.id, archive: "1" }} confirm={careText.archiveConfirm}>
+              <Archive className="size-4" aria-hidden /> {careText.archiveButton}
+            </ConfirmAction>
+          </Panel>
+        )}
       </div>
     </>
   );
