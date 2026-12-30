@@ -31,7 +31,7 @@ await db.exec(`
   create function storage.foldername(name text) returns text[] language sql immutable
     as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
 `);
-for (const f of ["0001_schema.sql", "0002_security.sql", "0003_seed.sql", "0004_force_password_change.sql", "0005_dashboard_stats.sql", "0006_admission.sql", "0007_read_only_views.sql", "0008_receptionist_full_access.sql", "0008_receptionist_full_access.sql", "0009_member_care_and_fixes.sql", "0009_member_care_and_fixes.sql"]) await db.exec(migration(f)); // 0008 and 0009 twice: they must be re-runnable
+for (const f of ["0001_schema.sql", "0002_security.sql", "0003_seed.sql", "0004_force_password_change.sql", "0005_dashboard_stats.sql", "0006_admission.sql", "0007_read_only_views.sql", "0008_receptionist_full_access.sql", "0008_receptionist_full_access.sql", "0009_member_care_and_fixes.sql", "0009_member_care_and_fixes.sql", "0010_website_settings.sql", "0010_website_settings.sql"]) await db.exec(migration(f)); // 0008 to 0010 twice: they must be re-runnable
 
 // ---- tiny test toolkit --------------------------------------------------------------------
 let passed = 0;
@@ -629,6 +629,30 @@ await denied("member cannot upload files", () => as(U.m1, () => q(`insert into s
   await db.exec("insert into public.packages (name, duration_days, price, is_active) values ('Old cheap plan', 365, 1, false)");
   const oldPkg = await pkg("Old cheap plan");
   await denied("receptionist cannot sell an off-sale package directly", () => newMs(oldPkg), /not available/);
+}
+
+// ---- website editor (0010) ------------------------------------------------------------------------------------------------------------------
+{
+  const edit = (u, content = { colors: { ink: "#111111" } }) => as(u, () => q("update public.website_settings set content = $1 where id returning id", [JSON.stringify(content)]));
+  const see = (u) => as(u, () => q("select content from public.website_settings"));
+  ok("the sample gym name became Fitness GYM", (await q("select count(*)::int c from public.gym_settings where lower(name) = 'fitcore gym'"))[0].c === 0);
+  ok("super admin can edit the website", (await edit(U.super)).length === 1);
+  ok("the change is in the audit log with the person", (await q("select 1 from public.audit_logs where table_name = 'website_settings' and action = 'UPDATE' and actor_id = $1", [U.super])).length === 1);
+  for (const [who, u] of [["owner", U.owner], ["receptionist", U.recep], ["member", U.m1]]) {
+    ok(`${who} can neither see nor change the website settings`, (await see(u)).length === 0 && (await edit(u)).length === 0);
+    await denied(`${who} cannot upload website photos`, () => as(u, () => q("insert into storage.objects (bucket_id, name) values ('website', 'a.jpg')")), /row-level security/);
+  }
+  await denied("guests cannot read the website settings directly", () => asAnon(() => q("select content from public.website_settings")), /permission denied/);
+  await denied("nobody can add a second row", () => as(U.super, () => q("insert into public.website_settings (id) values (true)")), /permission denied/);
+  await denied("content must be an object", () => edit(U.super, [1]), /check constraint/);
+  await denied("content has a size limit", () => edit(U.super, { a: "x".repeat(200001) }), /check constraint/);
+  ok("super admin can add and remove a photo", (await as(U.super, () => q("insert into storage.objects (bucket_id, name) values ('website', 'a.jpg') returning id"))).length === 1);
+  ok("others cannot remove it", (await as(U.owner, () => q("delete from storage.objects where bucket_id = 'website' returning id"))).length === 0);
+  ok("a member cannot list the website photos", (await as(U.m2, () => q("select 1 from storage.objects where bucket_id = 'website'"))).length === 0);
+  ok("super admin removes it", (await as(U.super, () => q("delete from storage.objects where bucket_id = 'website' returning id"))).length === 1);
+  await q("update public.gym_settings set name = 'My Own Name'");
+  await db.exec(migration("0010_website_settings.sql"));
+  ok("running it again keeps the saved website and a chosen name", (await q("select content->'colors'->>'ink' i from public.website_settings"))[0].i === "#111111" && (await q("select name from public.gym_settings"))[0].name === "My Own Name");
 }
 
 // ---- report ---------------------------------------------------------------------------------------------------------------------------------

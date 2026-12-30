@@ -1,113 +1,193 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Check, Quote } from "lucide-react";
-import { about, cta, features, gallery, highlights, packageExtras, packagesSection, programs, testimonials } from "@/config/site-data";
-import { ButtonLink } from "@/components/ui/Button";
-import { Highlight } from "@/components/ui/Highlight";
-import { SectionHead } from "@/components/landing/SectionHead";
-import { cn, formatMoney } from "@/lib/utils";
-import { getPublicPackages } from "@/lib/packages";
+import { landing } from "@/config/site-data";
+import type { SiteContent } from "@/config/website";
+import type { Gym } from "@/lib/gym";
+import type { PublicPackage } from "@/lib/packages";
+import { formatMoney } from "@/lib/utils";
+import { CommitForm } from "./CommitForm";
+import { Enquire } from "./Enquire";
+import { PinnedTrack } from "./PinnedTrack";
+import { Barbell, longest, Title } from "./parts";
 
-const wrap = "mx-auto max-w-page px-4 py-14 sm:px-6 sm:py-20";
+/** Full-screen photos: on an upright phone the photo is as tall as the screen, so it is drawn much wider than the screen. */
+const FULL = "(orientation: portrait) 150vh, 100vw";
 
-/** Round outline icons right under the banner. */
-export function Highlights() {
+const vars = (v: Record<string, string | number>) => v as React.CSSProperties;
+
+export function Hero({ content: t, claim }: { content: SiteContent["hero"]; claim: string }) {
   return (
-    <section aria-label="Highlights" className="mx-auto max-w-page px-4 pt-14 sm:px-6 sm:pt-20">
-      <ul className="flex flex-wrap justify-center gap-x-6 gap-y-8 sm:gap-x-10">
-        {highlights.map(({ icon: Icon, label, text }) => (
-          <li key={label} className="group flex w-36 flex-col items-center text-center sm:w-40">
-            <span className="grid size-20 place-items-center rounded-full border border-fg/25 transition-colors group-hover:border-accent group-hover:bg-accent-soft sm:size-24">
-              <Icon className="size-8 text-accent-text transition-transform group-hover:scale-110 dark:text-accent sm:size-9" aria-hidden />
-            </span>
-            <p className="mt-3 text-xs font-bold uppercase tracking-widest">{label}</p>
-            <p className="mt-1 max-w-40 text-xs text-fg-muted">{text}</p>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-export function Programs() {
-  return (
-    <section id="programs" className={wrap}>
-      <div className="flex flex-wrap items-end justify-between gap-6">
-        <SectionHead eyebrow="Our programs" title="Find the perfect fitness plan" highlight="fitness plan" text="From beginner to advanced, pick the training that fits your goals." className="max-w-xl" />
-        <ButtonLink href="/#packages" variant="outline" className="uppercase">
-          See packages <ArrowRight className="size-4" aria-hidden />
-        </ButtonLink>
-      </div>
-      <ul className="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:gap-4 lg:grid-cols-4">
-        {programs.map((p) => (
-          <li key={p.title}>
-            <Link href="/#schedule" className="group relative block aspect-[3/4] overflow-hidden rounded-card bg-neutral-900">
-              <Image src={p.image} alt={p.alt} fill sizes="(min-width: 1024px) 25vw, 50vw" quality={70} className="object-cover transition-transform duration-700 group-hover:scale-105" />
-              <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
-              <span className="absolute right-2.5 top-2.5 grid size-8 place-items-center rounded-full bg-accent text-accent-fg transition-transform group-hover:rotate-45 sm:right-4 sm:top-4 sm:size-10">
-                <ArrowUpRight className="size-4 sm:size-5" aria-hidden />
-              </span>
-              <span className="absolute inset-x-0 bottom-0 block p-3 text-on-image sm:p-5">
-                <span className="display block text-lg leading-tight sm:text-2xl">{p.title}</span>
-                <span className="mt-1 line-clamp-3 block text-xs text-on-image-muted sm:text-sm">{p.text}</span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-export function About() {
-  return (
-    <section className="bg-surface-2">
-      <div className={cn(wrap, "grid items-center gap-10 lg:grid-cols-2 lg:gap-16")}>
-        <div className="relative">
-          <div className="accent-slash absolute -left-3 -top-3 h-16 w-40 sm:-left-6" aria-hidden />
-          <div className="relative aspect-[4/5] overflow-hidden rounded-card">
-            <Image src={about.image} alt={about.alt} fill sizes="(min-width: 1024px) 40vw, 100vw" quality={70} className="object-cover" />
+    <section id="home" className="lp-hero lp-dark">
+      <div className="lp-hero-pin">
+        <div className="lp-hero-photos" data-count={t.images.length} style={vars({ "--n": t.images.length })} aria-hidden>
+          {t.images.map(({ image }, i) => (
+            <Image key={i} src={image} alt="" fill sizes={FULL} quality={70} preload={i === 0} fetchPriority={i === 0 ? "high" : "low"} loading={i === 0 ? undefined : "lazy"} style={vars({ "--i": i })} className="object-cover" />
+          ))}
+        </div>
+        <h1 className="lp-hero-title" style={longest(t.lines)}>
+          <span>{t.lines[0]} </span>
+          {t.lines[1] && <span>{t.lines[1]}</span>}
+        </h1>
+        <div className="lp-hero-foot">
+          <p>{t.text}</p>
+          <div className="flex flex-wrap gap-2.5">
+            <Enquire>{claim}</Enquire>
+            <a href="#programs" className="lp-pill lp-pill-outline">{t.explore}</a>
           </div>
         </div>
-        <div>
-          <SectionHead eyebrow={about.eyebrow} title={about.title} highlight={about.highlight} text={about.text} />
-          <ul className="mt-8 space-y-5">
-            {about.bars.map((b) => (
-              <li key={b.label}>
-                <div className="flex justify-between text-sm font-semibold">
-                  <span>{b.label}</span>
-                  <span className="text-accent-text dark:text-accent">{b.value}%</span>
-                </div>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-border" role="presentation">
-                  <div className="h-full rounded-full bg-accent" style={{ width: `${b.value}%` }} />
-                </div>
-              </li>
-            ))}
-          </ul>
-          <ButtonLink href={about.cta.href} variant="accent" size="lg" className="mt-8 uppercase">
-            {about.cta.label} <ArrowRight className="size-5" aria-hidden />
-          </ButtonLink>
-        </div>
       </div>
     </section>
   );
 }
 
-export function Features() {
+export function Ethos({ content: t }: { content: SiteContent["ethos"] }) {
   return (
-    <section id="features" className={wrap}>
-      <SectionHead eyebrow="Smart membership" title="Everything your gym needs" highlight="gym" text="From the front desk to the owner's dashboard. Simple for every role." align="center" />
-      <ul className="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:gap-4 lg:grid-cols-3">
-        {features.map(({ icon: Icon, title, text }) => (
-          <li key={title} className="group rounded-card border border-border bg-surface p-4 shadow-card transition-colors hover:border-accent sm:p-6">
-            <span className="grid size-10 place-items-center rounded-full bg-accent-soft text-accent-text dark:text-accent sm:size-12">
-              <Icon className="size-5 sm:size-6" aria-hidden />
+    <section id="ethos" className="lp-light">
+      <h2 className="lp-ethos">
+        {t.text.split(" ").map((w, i) => (
+          <span key={i} style={vars({ "--i": i })}>{w} </span>
+        ))}
+      </h2>
+      <div className="lp-ethos-photo">
+        <Image src={t.image} alt={t.alt} fill sizes={FULL} quality={75} className="object-cover" />
+      </div>
+    </section>
+  );
+}
+
+/** Two balanced lines: "HIIT &" / "Strength". */
+function twoLines(name: string) {
+  const spaces = [...name].flatMap((c, i) => (c === " " ? [i] : []));
+  if (!spaces.length) return [name];
+  const at = spaces.reduce((best, i) => (Math.abs(i - name.length / 2) < Math.abs(best - name.length / 2) ? i : best));
+  return [name.slice(0, at), name.slice(at + 1)];
+}
+
+export function Disciplines({ content: t, gymName }: { content: SiteContent["disciplines"]; gymName: string }) {
+  return (
+    <section id="programs" className="lp-disciplines lp-dark" style={vars({ "--n": t.items.length })}>
+      <div className="lp-pin">
+        <PinnedTrack>
+          <div className="lp-panel lp-panel-intro">
+            <Title lines={t.title} />
+            <p className="max-w-sm opacity-70">{t.text}</p>
+            <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+              {t.items.map((d, i) => (
+                <li key={i} className="lp-key" style={vars({ "--plate": `var(--plate-${d.color})` })}>{d.name}</li>
+              ))}
+            </ul>
+          </div>
+          {t.items.map((d, i) => {
+            const ring = `${d.name} — ${d.kg} kg — ${gymName} — `.toUpperCase();
+            return (
+              <article key={i} className="lp-panel">
+                <div className="lp-plate" style={vars({ "--plate": `var(--plate-${d.color})`, "--on-plate": `var(--on-${d.color})` })}>
+                  {/* not lazy: a plate waiting beside the screen would start loading only once it is visible */}
+                  <div className="lp-plate-photo">
+                    <Image src={d.image} alt={d.alt} fill loading="eager" fetchPriority="low" sizes="(min-width: 900px) 50vw, 110vw" quality={70} style={{ objectPosition: `${d.focus}% 50%` }} className="object-cover" />
+                  </div>
+                  <svg viewBox="0 0 200 200" aria-hidden className="lp-plate-text">
+                    <defs>
+                      <path id={`ring-${i}`} d="M100,100 m-91,0 a91,91 0 1,1 182,0 a91,91 0 1,1 -182,0" />
+                    </defs>
+                    <text>
+                      <textPath href={`#ring-${i}`} textLength="566" lengthAdjust="spacing">{ring.repeat(2)}</textPath>
+                    </text>
+                  </svg>
+                  <span className="lp-plate-hole" aria-hidden />
+                </div>
+                <div className="lp-panel-text">
+                  <h3 className="lp-title" style={longest(twoLines(d.name))}>
+                    {twoLines(d.name).map((l, n) => (
+                      <span key={n} className="block">{l} </span>
+                    ))}
+                  </h3>
+                  <p className="opacity-75">{d.text}</p>
+                  <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+                    {d.tags.map((tag, n) => (
+                      <li key={n}>{tag}</li>
+                    ))}
+                  </ul>
+                  <Enquire choice={{ train: d.name }}>{t.enquire} {d.name}</Enquire>
+                </div>
+              </article>
+            );
+          })}
+        </PinnedTrack>
+      </div>
+    </section>
+  );
+}
+
+/** Rolls like the counter of an old scoreboard while it scrolls into view. Without support it simply shows the number. */
+function Counter({ before, value, after }: { before: string; value: string; after: string }) {
+  return (
+    <>
+      <span className="sr-only">{before}{value}{after}</span>
+      <span aria-hidden className="lp-counter">
+        {before}
+        {[...value].map((d, i) => {
+          const steps = Number(d) + 10 * i; // digits further right spin further
+          return (
+            <span key={i} className="lp-digit">
+              <span style={vars({ "--steps": steps })}>
+                {Array.from({ length: steps + 1 }, (_, n) => (
+                  <span key={n}>{n % 10}</span>
+                ))}
+              </span>
             </span>
-            <h3 className="display mt-3 text-base leading-tight sm:mt-5 sm:text-xl">{title}</h3>
-            <p className="mt-1.5 text-xs text-fg-muted sm:mt-2 sm:text-sm">{text}</p>
+          );
+        })}
+        <sup>{after}</sup>
+      </span>
+    </>
+  );
+}
+
+export function Results({ content: t }: { content: SiteContent["results"] }) {
+  return (
+    <section id="results" className="lp-light lp-pad">
+      <div className="lp-head">
+        <Title lines={t.title} />
+        <p>{t.text}</p>
+      </div>
+      <ul className="lp-results">
+        {t.items.map((r, i) => (
+          <li key={i}>
+            <Counter {...r} />
+            <p>{r.text}</p>
           </li>
         ))}
       </ul>
+      {t.note && <p className="pt-5 text-xs opacity-70">{t.note}</p>}
+    </section>
+  );
+}
+
+export function Spaces({ content: t }: { content: SiteContent["spaces"] }) {
+  return (
+    <section id="spaces" className="lp-spaces lp-dark" style={vars({ "--n": t.items.length })}>
+      <div className="lp-spaces-pin">
+        <h2 className="lp-spaces-title">
+          {t.title.map((l, i) => (
+            <span key={i} className="block">{l} </span>
+          ))}
+        </h2>
+        {t.items.map((s, i) => (
+          <article key={i} className="lp-space" style={vars({ "--i": i })}>
+            <Image src={s.image} alt={s.alt} fill sizes={FULL} quality={70} className="object-cover" />
+            <ul aria-hidden className="lp-space-list">
+              {t.items.map((o, n) => (
+                <li key={n} className={o === s ? undefined : "opacity-50"}>{o.name}</li>
+              ))}
+            </ul>
+            <div className="lp-space-text">
+              <h3 className="lp-title">{s.name}</h3>
+              <p>{s.text}</p>
+            </div>
+          </article>
+        ))}
+      </div>
     </section>
   );
 }
@@ -120,110 +200,112 @@ const periodLabel = (days: number) => {
 };
 
 /** Prices come from the dashboard (Packages & pricing), so the website always shows what the front desk sells. */
-export async function Packages() {
-  const packages = (await getPublicPackages()).map((p) => {
-    const extra = packageExtras[p.name];
-    return { ...p, badge: extra?.badge, perks: extra?.perks ?? (p.description ? [p.description] : []) };
-  });
+export function Membership({ content: t, packages }: { content: SiteContent["membership"]; packages: PublicPackage[] }) {
   return (
-    <section id="packages" className="bg-surface-2">
-      <div className={wrap}>
-        <SectionHead eyebrow="Packages" title="Choose your membership" highlight="membership" text={packagesSection.text} align="center" />
-        {packages.length === 0 && <p className="mt-10 text-center text-fg-muted">{packagesSection.empty}</p>}
-        <ul className="mt-10 grid gap-6 md:grid-cols-3">
-          {packages.map((p) => (
-            <li
-              key={p.name}
-              className={cn(
-                "relative flex flex-col rounded-card border bg-surface p-7 shadow-card",
-                p.badge ? "border-2 border-accent md:-translate-y-3" : "border-border",
-              )}
-            >
-              {p.badge && (
-                <span className="absolute -top-3 left-7 rounded-full bg-accent px-4 py-1 text-xs font-bold uppercase tracking-wider text-accent-fg">{p.badge}</span>
-              )}
-              <h3 className="display text-2xl">{p.name} plan</h3>
-              <p className="mt-4">
-                <span className="display block text-5xl">{formatMoney(p.price)}</span>
-                <span className="mt-1 block text-sm text-fg-muted">{periodLabel(p.duration_days)}</span>
-              </p>
-              <ul className="mt-6 flex-1 space-y-3 border-t border-border pt-6 text-sm">
-                {p.perks.map((perk) => (
-                  <li key={perk} className="flex items-start gap-3">
-                    <Check className="mt-0.5 size-4 shrink-0 text-accent-text dark:text-accent" aria-hidden />
-                    {perk}
-                  </li>
+    <section id="packages" className="lp-light lp-pad">
+      <div className="lp-head">
+        <Title lines={t.title} />
+        <p>{t.text}</p>
+      </div>
+      {packages.length === 0 && <p className="border-t border-current py-8">{t.empty}</p>}
+      <ul className="lp-plans">
+        {packages.map((p, i) => {
+          const extra = t.extras.find((e) => e.name.toLowerCase() === p.name.trim().toLowerCase());
+          const perks = extra?.perks ?? (p.description ? [p.description] : []);
+          return (
+            <li key={p.name}>
+              <Barbell plates={Math.min(4, i + 2)} className="w-28" />
+              <div>
+                <h3 className="lp-title">{p.name}</h3>
+                <p className="mt-2">
+                  <strong>{formatMoney(p.price)}</strong> <span className="opacity-70">{periodLabel(p.duration_days)}</span>
+                </p>
+                {extra?.badge && <p className="lp-badge">{extra.badge}</p>}
+              </div>
+              <ul className="lp-perks">
+                {perks.map((perk, n) => (
+                  <li key={n}>{perk}</li>
                 ))}
               </ul>
-              <ButtonLink href="/#contact" variant={p.badge ? "accent" : "outline"} size="lg" className="mt-8 w-full uppercase">
-                Choose {p.name}
-              </ButtonLink>
+              <Enquire tone="dark" choice={{ membership: p.name }}>{t.enquire} {p.name}</Enquire>
             </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
-/** Shows only when real reviews were added in site-data.ts (see `testimonials`). */
-export function Testimonials() {
-  if (testimonials.length === 0) return null;
-  return (
-    <section className={wrap}>
-      <SectionHead eyebrow="Real stories" title="What members say" highlight="say" align="center" />
-      <ul className="mt-10 grid gap-4 md:grid-cols-3">
-        {testimonials.map((t) => (
-          <li key={t.name} className="glass rounded-card p-6">
-            <Quote className="size-8 text-accent" aria-hidden />
-            <p className="mt-3">{t.quote}</p>
-            <p className="mt-4 font-semibold">{t.name}</p>
-            <p className="text-sm text-fg-muted">{t.role}</p>
-          </li>
-        ))}
+          );
+        })}
       </ul>
     </section>
   );
 }
 
-export function Gallery() {
+export function Marquee({ items }: { items: string[] }) {
+  const half = Array.from({ length: Math.max(2, Math.ceil(8 / items.length)) }, () => items).flat(); // long enough for a wide screen
+  const row = (hidden: boolean) => (
+    <ul aria-hidden={hidden || undefined}>
+      {half.map((m, i) => (
+        <li key={i} aria-hidden={i >= items.length || undefined}>{m}</li>
+      ))}
+    </ul>
+  );
   return (
-    <section aria-label={gallery.title} className="mx-auto max-w-page px-4 py-14 sm:px-6 sm:py-20">
-      <div className="grid items-center gap-6 rounded-card border border-border bg-surface p-4 shadow-card lg:grid-cols-[14rem_1fr] lg:p-5">
-        <div className="px-2 lg:px-3">
-          <p className="eyebrow">{gallery.eyebrow}</p>
-          <h2 className="display mt-2 text-3xl">{gallery.title}</h2>
-          <p className="mt-1 text-sm text-fg-muted">{gallery.text}</p>
+    <div className="lp-marquee">
+      {row(false)}
+      {row(true)}
+    </div>
+  );
+}
+
+export function Commit({ site, gym, memberships }: { site: SiteContent; gym: Gym; memberships: string[] }) {
+  const t = site.commit;
+  return (
+    <section id="contact" className="lp-dark lp-pad">
+      <Title lines={t.title} />
+      <div className="lp-commit">
+        <div>
+          <p className="max-w-md text-xl leading-snug">{t.text}</p>
+          <ol className="lp-steps">
+            {t.steps.map((s, i) => (
+              <li key={i}>{s}</li>
+            ))}
+          </ol>
+          <address className="mt-10 space-y-1 text-sm not-italic opacity-75">
+            <p><a href={`tel:${gym.phone.replace(/[^\d+]/g, "")}`} className="hover:underline">{gym.phone}</a></p>
+            <p><a href={`mailto:${gym.email}`} className="break-all hover:underline">{gym.email}</a></p>
+            <p>{gym.address}</p>
+            <p>{site.general.hours}</p>
+          </address>
         </div>
-        <ul className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 [scrollbar-width:none] lg:grid lg:grid-cols-5 lg:overflow-visible">
-          {gallery.images.map((g) => (
-            <li key={g.src} className="relative aspect-[3/4] w-36 shrink-0 snap-start overflow-hidden rounded-2xl sm:w-44 lg:w-auto">
-              <Image src={g.src} alt={g.alt} fill sizes="(min-width: 1024px) 14vw, 176px" quality={65} className="object-cover transition-transform duration-500 hover:scale-105" />
-            </li>
-          ))}
-        </ul>
+        <CommitForm
+          memberships={memberships}
+          disciplines={site.disciplines.items.map(({ name, color }) => ({ name, color }))}
+          coaches={site.coaches.items.map(({ name, role }) => ({ name, role }))}
+          claim={site.general.claim}
+          sent={t.sent}
+          privacy={t.privacy}
+        />
       </div>
     </section>
   );
 }
 
-export function CtaBanner() {
+export function LandingFooter({ site, gymName }: { site: SiteContent; gymName: string }) {
+  const size = Math.min(330, 1000 / (Math.max(4, gymName.length) * 0.68)); // fills the width for a short or a long name
   return (
-    <section className="mx-auto max-w-page px-4 pb-14 sm:px-6 sm:pb-20">
-      <div className="relative isolate overflow-hidden rounded-card bg-neutral-950 text-on-image">
-        <Image src={cta.image} alt={cta.alt} fill sizes="(min-width: 1152px) 1100px, 100vw" quality={65} className="-z-10 object-cover object-[50%_40%]" />
-        <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgb(8_8_8/0.95),rgb(8_8_8/0.7)_55%,rgb(8_8_8/0.35))]" />
-        <div className="max-w-xl space-y-4 px-6 py-14 sm:px-12 sm:py-20">
-          <p className="eyebrow [--eyebrow-color:var(--on-image)]">{cta.eyebrow}</p>
-          <h2 className="display text-4xl sm:text-6xl">
-            <Highlight text={cta.title} word={cta.highlight} onImage />
-          </h2>
-          <p className="text-on-image-muted">{cta.text}</p>
-          <ButtonLink href={cta.cta.href} variant="accent" size="lg" className="mt-2 uppercase">
-            {cta.cta.label} <ArrowRight className="size-5" aria-hidden />
-          </ButtonLink>
-        </div>
+    <footer className="lp-dark lp-footer">
+      <nav aria-label="Footer">
+        <ul>
+          {Object.entries(site.menu).map(([id, label]) => (
+            <li key={id}><a href={`#${id}`}>{label}</a></li>
+          ))}
+          <li><Link href="/login">{landing.login}</Link></li>
+        </ul>
+        <a href="#home">{landing.top}</a>
+      </nav>
+      <svg viewBox={`0 0 1000 ${size * 0.78}`} role="img" aria-label={gymName}>
+        <text x="0" y={size * 0.74} fontSize={size} textLength="1000" lengthAdjust="spacingAndGlyphs">{gymName.toUpperCase()}</text>
+      </svg>
+      <div className="flex justify-between gap-4 text-xs opacity-60">
+        <p>© {new Date().getFullYear()} {gymName}</p>
+        <p>{site.general.tagline}</p>
       </div>
-    </section>
+    </footer>
   );
 }

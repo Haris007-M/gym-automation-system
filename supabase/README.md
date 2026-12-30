@@ -28,8 +28,9 @@ Open **SQL Editor → New query**, paste each file completely, press **Run**:
 7. `migrations/0007_read_only_views.sql` — super admin is read-only in the owner/reception views, renewals, owner reports
 8. `migrations/0008_receptionist_full_access.sql` — the owner picks which owner-level pages (packages, requests, reports, audit logs, billing controls) a receptionist gets; safe to re-run
 9. `migrations/0009_member_care_and_fixes.sql` — one clean format for phone numbers, cancelled memberships close their invoice, the discount limit is enforced on the invoice itself; safe to re-run. Run it **before** publishing the matching app version
+10. `migrations/0010_website_settings.sql` — the super admin edits the public website (colours, texts, photos); safe to re-run
 
-(`setup_all.sql` is 1–9 in one file, for a brand-new project. If you already ran 1–3, run only the newer ones in order; `update_0006.sql` / `update_0007.sql` / `update_0008.sql` / `update_0009.sql` are just files 6, 7, 8 and 9.)
+(`setup_all.sql` is 1–10 in one file, for a brand-new project. If you already ran 1–3, run only the newer ones in order; `update_0006.sql` / `update_0007.sql` / `update_0008.sql` / `update_0009.sql` / `update_0010.sql` are just files 6, 7, 8, 9 and 10.)
 
 (With the Supabase CLI: `supabase link` then `supabase db push` does the same.)
 

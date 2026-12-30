@@ -11,21 +11,16 @@ import {
   BarChart3,
   CalendarCheck,
   CreditCard,
-  Dumbbell,
-  Flame,
   Footprints,
+  Globe,
   Inbox,
-  HeartPulse,
   LayoutDashboard,
   QrCode,
   Receipt,
   ScanLine,
   ScrollText,
   Settings,
-  ShieldCheck,
-  Smartphone,
   Tags,
-  Trophy,
   UserCog,
   UserPlus,
   Users,
@@ -33,8 +28,7 @@ import {
 } from "lucide-react";
 
 export const brand = {
-  name: "FitCore Gym", // placeholder
-  shortName: "FitCore",
+  name: "Fitness GYM",
   tagline: "Train hard. Manage smart.",
   description:
     "Memberships, payments, attendance and QR check-in — one simple system for your whole gym.",
@@ -49,118 +43,7 @@ export const contact = {
   hours: "Mon – Sat · 6:00 AM – 11:00 PM",
 };
 
-export const navLinks = [
-  { label: "Home", href: "/#home" },
-  { label: "Programs", href: "/#programs" },
-  { label: "Schedule", href: "/#schedule" },
-  { label: "Packages", href: "/#packages" },
-  { label: "Contact", href: "/#contact" },
-];
-
-/** Social links in the footer. Replace the "#" with your real page addresses. */
-export const socials = [
-  { label: "Instagram", href: "#" },
-  { label: "Facebook", href: "#" },
-  { label: "YouTube", href: "#" },
-  { label: "TikTok", href: "#" },
-];
-
-export const authLinks = {
-  login: { label: "Log in", href: "/login" },
-};
-
-/** Banner slides. Photos are free-license stock (Unsplash), stored in /public/images. */
-export const banners = [
-  {
-    image: "/images/banner-strength.jpg",
-    alt: "Athlete preparing to lift a barbell",
-    eyebrow: "Strength zone",
-    title: "Unleash your potential",
-    highlight: "potential",
-    text: "Pro-grade equipment, certified trainers and a plan made for your goals.",
-    cta: { label: "View packages", href: "/#packages" },
-    position: "object-[50%_30%]",
-  },
-  {
-    image: "/images/banner-equipment.jpg",
-    alt: "Rows of dumbbells in a gym",
-    eyebrow: "Free weights",
-    title: "Every rack, every rep, tracked",
-    highlight: "tracked",
-    text: "Check in with a QR code and let the system record your attendance and progress.",
-    cta: { label: "See features", href: "/#features" },
-    position: "object-[40%_50%]",
-  },
-  {
-    image: "/images/banner-classes.jpg",
-    alt: "Woman doing a core workout on a mat",
-    eyebrow: "Classes & training",
-    title: "Train better, live stronger",
-    highlight: "stronger",
-    text: "Workout plans, renewal reminders and a member portal in your pocket.",
-    cta: { label: "Join today", href: "/#contact" },
-    position: "object-[50%_40%]",
-  },
-];
-
-export const stats = [
-  { icon: Smartphone, value: "24/7", label: "Member portal" },
-  { icon: QrCode, value: "1 tap", label: "QR check-in" },
-  { icon: Trophy, value: "100%", label: "Payments recorded" },
-];
-
-/** Round icon row right under the banner. */
-export const highlights: { icon: LucideIcon; label: string; text: string }[] = [
-  { icon: QrCode, label: "QR check-in", text: "Scan and walk in" },
-  { icon: Dumbbell, label: "Pro equipment", text: "Racks, machines, free weights" },
-  { icon: Users, label: "Expert trainers", text: "Plans made for your goals" },
-  { icon: Flame, label: "Daily classes", text: "HIIT, strength, yoga" },
-  { icon: HeartPulse, label: "Member portal", text: "Plans, payments, progress" },
-];
-
-/** Program cards (photo + title + one line). */
-export const programs = [
-  {
-    title: "Strength Training",
-    text: "Build muscle, increase power and transform your physique.",
-    image: "/images/program-strength.jpg",
-    alt: "Athlete with a barbell across her shoulders",
-  },
-  {
-    title: "HIIT Classes",
-    text: "High-intensity intervals that torch calories and build endurance.",
-    image: "/images/program-hiit.jpg",
-    alt: "Athlete swinging battle ropes outdoors",
-  },
-  {
-    title: "Yoga & Mobility",
-    text: "Improve flexibility, balance and recovery between hard sessions.",
-    image: "/images/program-yoga.jpg",
-    alt: "Yoga pose at sunset",
-  },
-  {
-    title: "Group Classes",
-    text: "Train together in guided sessions that keep you consistent.",
-    image: "/images/program-classes.jpg",
-    alt: "Women exercising together on mats",
-  },
-];
-
-/** "Why choose us" block. The bars are sample values: replace them with your own focus areas. */
-export const about = {
-  eyebrow: "Why choose us",
-  title: "Give shape to your body",
-  highlight: "your body",
-  text: "Expert coaches, proven programs and a simple system behind the front desk. You focus on training; we take care of everything else.",
-  image: "/images/about-portrait.jpg",
-  alt: "Athlete in a dark gym, focused",
-  bars: [
-    { label: "Strength training", value: 94 },
-    { label: "Cardio & HIIT", value: 82 },
-    { label: "Mobility & recovery", value: 88 },
-  ],
-  cta: { label: "Explore programs", href: "/#programs" },
-};
+/* ------------------------------------------------------------------ website (landing page) */
 
 /** Weekly class timetable (sample times). One list per category: Monday → Saturday, "" = no class. */
 export const schedule = {
@@ -173,81 +56,33 @@ export const schedule = {
     { name: "Boxing", times: ["", "6:30 – 7:30 PM", "", "6:30 – 7:30 PM", "", "5:00 – 6:00 PM"] },
   ],
 };
+/** Counted from the timetable above, so the website never shows a made-up number. */
+export const classesPerWeek = schedule.categories.reduce((n, c) => n + c.times.filter(Boolean).length, 0);
 
-export const gallery = {
-  eyebrow: "Community",
-  title: "Train together",
-  text: "Real people. Real progress.",
-  images: [
-    { src: "/images/gallery-1.jpg", alt: "Woman training with dumbbells on a bench" },
-    { src: "/images/gallery-2.jpg", alt: "Man doing a barbell curl" },
-    { src: "/images/gallery-3.jpg", alt: "Woman doing a core workout" },
-    { src: "/images/gallery-4.jpg", alt: "Close-up of a lifter gripping a barbell" },
-    { src: "/images/gallery-5.jpg", alt: "Empty training floor with treadmills" },
-  ],
-};
-
-/**
- * Member reviews. Left empty on purpose: add only REAL reviews (name, role, quote) and the
- * "What members say" section appears by itself.
- */
-export const testimonials: { name: string; role: string; quote: string }[] = [];
-
-export const cta = {
-  eyebrow: "Ready to begin?",
-  title: "Your stronger journey starts today",
-  highlight: "today",
-  text: "Take the first step. Visit us, pick a plan and we will have you training the same day.",
-  cta: { label: "Join now", href: "/#contact" },
-  image: "/images/cta-barbell.jpg",
-  alt: "Lifter crouched over a barbell in a dark gym",
-};
-
-export const features: { icon: LucideIcon; title: string; text: string }[] = [
-  {
-    icon: Users,
-    title: "Member management",
-    text: "Admission, profile, photo and ID in one place with a clear status for every member.",
+/** Fixed labels of the website. Its texts, photos and colours are in website.ts and edited under Super Admin → Website. */
+export const landing = {
+  login: "Member login",
+  top: "Back to top",
+  form: {
+    name: "Name",
+    phone: "Phone",
+    email: "Email",
+    optional: "(optional)",
+    coach: "Coach",
+    noPreference: "No preference",
+    train: "What do you want to train?",
+    pickAny: "(pick any)",
+    membership: "Membership",
+    notSure: "Not sure yet",
+    message: "Anything we should know?",
+    messageHint: "Goals, injuries, when you like to train",
+    sending: "Sending…",
+    nameError: "Please enter your name.",
+    phoneError: "Please enter a phone number we can reach you on.",
+    emailError: "Please enter a valid e-mail address.",
+    tooMany: "You have sent several enquiries already. Please wait a few minutes or call us.",
+    failed: "Your enquiry could not be sent. Please try again or call us.",
   },
-  {
-    icon: CreditCard,
-    title: "Invoices & payments",
-    text: "Create invoices, record cash or bank payments and keep pending dues under control.",
-  },
-  {
-    icon: QrCode,
-    title: "QR check-in",
-    text: "Each member gets a QR pass. Expired memberships are blocked at the door automatically.",
-  },
-  {
-    icon: CalendarCheck,
-    title: "Attendance tracking",
-    text: "Daily and monthly attendance recorded instantly, visible to reception and owners.",
-  },
-  {
-    icon: BarChart3,
-    title: "Owner reports",
-    text: "Revenue, active members and renewals at a glance so decisions are easy.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Role based security",
-    text: "Super admin, owner, reception and member each see only what they are allowed to.",
-  },
-];
-
-/**
- * Website section "Choose your membership". Names, prices and lengths come from the dashboard (Packages & pricing).
- * Only the extra bullet points live here, matched by package name; a package without an entry shows its description.
- */
-export const packagesSection = {
-  text: "Pick the plan that fits you and start training today.",
-  empty: "Please contact us or visit the front desk for our current packages and prices.",
-};
-export const packageExtras: Record<string, { badge?: string; perks: string[] }> = {
-  Monthly: { perks: ["Full gym access", "QR member pass", "Member portal", "Group classes"] },
-  Quarterly: { badge: "Most popular", perks: ["Everything in Monthly", "Personal workout plan", "Body check-ups"] },
-  Yearly: { perks: ["Everything in Quarterly", "Trainer sessions", "Priority support"] },
 };
 
 /** Texts of the login / password pages. Error messages are deliberately generic (no account guessing). */
@@ -490,6 +325,7 @@ export const dashboardAreas: Record<
       { label: "Users & roles", href: "/super-admin/users", icon: UserCog, short: "Users" },
       { label: "Attendance", href: "/super-admin/attendance", icon: CalendarCheck, short: "Attendance" },
       { label: "Gym settings", href: "/super-admin/settings", icon: Settings, short: "Settings" },
+      { label: "Website", href: "/super-admin/website", icon: Globe, short: "Website" },
       { label: "Audit logs", href: "/super-admin/audit", icon: ScrollText, short: "Audit" },
     ],
   },
@@ -729,7 +565,7 @@ export const ownerText = {
     colWhat: "What",
     details: "Details",
     system: "System",
-    tableNames: { members: "Members", memberships: "Memberships", invoices: "Invoices", payments: "Payments", packages: "Packages", profiles: "Accounts", visitors: "Visitors", membership_requests: "Requests", gym_settings: "Gym settings", attendance: "Attendance" } as Record<string, string>,
+    tableNames: { members: "Members", memberships: "Memberships", invoices: "Invoices", payments: "Payments", packages: "Packages", profiles: "Accounts", visitors: "Visitors", membership_requests: "Requests", gym_settings: "Gym settings", website_settings: "Website", attendance: "Attendance" } as Record<string, string>,
     actionNames: { INSERT: "Created", UPDATE: "Changed", DELETE: "Deleted", CREATE_USER: "Login created", RESET_PASSWORD: "Password reset", CREATE_MEMBER_LOGIN: "Member login created" } as Record<string, string>,
   },
 };
@@ -752,7 +588,35 @@ export const settingsText = {
   nameRequired: "Please enter the gym name.",
   timezoneInvalid: "Please choose a time zone from the list.",
   reminderInvalid: "Reminder days must be between 0 and 60.",
-  note: "If you change the time zone, also update gymTimeZone in the site-data file so dates shown on screen match. The website text and photos are edited in the same file. Website prices come from Packages & pricing.",
+  note: "If you change the time zone, also update gymTimeZone in the site-data file so dates shown on screen match. The super admin edits the website's texts, photos and colours under Website. Website prices come from Packages & pricing.",
+};
+/** Super Admin → Website. The list of editable texts itself is in website.ts. */
+export const websiteText = {
+  title: "Website",
+  subtitle: "Change the gym name, colours, texts and photos of the public website.",
+  open: "Open website",
+  name: "Gym name",
+  nameHint: "The same name as under Gym settings: it also changes on the login page, invoices and member cards.",
+  contactHint: "Phone, e-mail and address are edited under Gym settings.",
+  save: "Save and publish",
+  saving: "Saving…",
+  saved: "Saved. The website shows the changes now.",
+  unsaved: "You have changes that are not saved yet.",
+  reset: "Put back the original",
+  resetConfirm: "Put back the original texts and photos of this section? Nothing is published until you save.",
+  removeConfirm: "Remove this entry?",
+  add: "Add",
+  up: "Move up",
+  down: "Move down",
+  remove: "Remove",
+  choosePhoto: "Choose photo",
+  uploading: "Uploading…",
+  photoSmall: "This photo is small and may look blurry in large sizes. A photo of 1600 pixels or more is better.",
+  photoBad: "This photo cannot be used. Choose a JPG, PNG or WebP picture.",
+  photoFailed: "The photo could not be uploaded. Please try again.",
+  needsMigration: "Saving works after you run supabase/update_0010.sql once in the Supabase SQL Editor.",
+  failed: "The website could not be saved. Nothing was changed. Please try again.",
+  notAllowed: "Only the super admin can change the website.",
 };
 export const timeZones = ["Asia/Karachi", "Asia/Dubai", "Asia/Riyadh", "Asia/Kolkata", "Asia/Dhaka", "Europe/London", "Europe/Istanbul", "America/New_York", "America/Los_Angeles", "Australia/Sydney", "UTC"] as const;
 
@@ -809,9 +673,4 @@ export const readOnlyText = {
   bannerText: "You can look at everything here. Changes are made from each person's own area (the front desk works in Reception, the owner in Owner).",
   notice: "This page is read-only from here.",
   noticeText: "Open it from your own area to make changes.",
-};
-
-export const footer = {
-  note: "Photos: free stock images from Unsplash.",
-  rights: "All rights reserved.",
 };
